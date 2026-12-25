@@ -1,4 +1,5 @@
 
+import { desktop, requestNative } from './native';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import './style.css';
@@ -31,18 +32,46 @@ if ("serviceWorker" in navigator) {
   // Register a service worker hosted at the root of the
   // site using the default scope.
   navigator.serviceWorker.register(serviceWorkerFile.slice(1), {type: 'module'}).then(
-    (registration) => {
+    async (registration) => {
       console.log("Service worker registration succeeded:", registration);
+      // A page loaded with a hard reload (Ctrl+F5) is not controlled by an
+      // already-active service worker. sync-message communicates through the
+      // service worker, so wait for it to take over and reload once otherwise.
+      try {
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) {
+          await new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, 2000);
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              clearTimeout(timer);
+              resolve();
+            }, {once: true});
+          });
+        }
+      } catch (error) {
+        console.error(`Waiting for the service worker failed: ${error}`);
+      }
+      if (!navigator.serviceWorker.controller) {
+        if (!sessionStorage.getItem('razerqdhid-sw-reload')) {
+          sessionStorage.setItem('razerqdhid-sw-reload', '1');
+          console.log('Service worker is not controlling the page, reloading...');
+          window.location.reload();
+        } else {
+          console.error('Service worker is registered but does not control this page. Please reload the page (F5).');
+        }
+        return;
+      }
+      sessionStorage.removeItem('razerqdhid-sw-reload');
       
       const channel = makeChannel({
         serviceWorker: {
           scope: registration.scope,
-          timeout: 10
+          timeout: 15000
         }
       });
       const client = new SyncClient(() => new Worker(new URL('./worker/pyodide.ts', import.meta.url), {type: 'module'}), channel);
       
-      const await_js_this: object = {};
+      const await_js_this = desktop ? {requestNative} : {};
 
       function notifyCallback(name: string, ...args: any[]) {
         const table: { [key: string]: any } = {

@@ -1,4 +1,13 @@
 <script setup lang="ts">
+import { desktop, session } from './native';
+const warning = ref('');
+if (desktop) {
+  window.addEventListener('hid-error', (event) => warning.value = (event as CustomEvent).detail);
+}
+async function reconnect() {
+  try { await (window as any).pywebview.api.disconnect(); }
+  finally { window.location.reload(); }
+}
 import { ref } from 'vue';
 import ConnectDevice from './components/ConnectDevice.vue';
 import DeviceMain from './components/DeviceMain.vue';
@@ -53,7 +62,14 @@ window.addEventListener("unhandledrejection", (event) => {
 <template>
   <div>
     <ConnectDevice v-if="!connected" @device-created="connected = true; hard = true;" @device-not-created="connected = true; hard = false;"/>
-    <DeviceMain v-else :hard="hard" />
+    <template v-else>
+      <div v-if="desktop" class="flex items-center gap-3 my-2">
+        <span class="badge" :class="hard && session.writable ? 'badge-warning' : 'badge-info'">{{ !hard ? '离线' : session.writable ? '允许写入' : '只读 · 修改不会保存' }}</span>
+        <button class="btn btn-sm" @click="reconnect">返回连接页</button>
+        <span class="text-error">{{ warning }}</span>
+      </div>
+      <DeviceMain :hard="hard" />
+    </template>
   </div>
   <div class="h-96"></div>
   <footer>

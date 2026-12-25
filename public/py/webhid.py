@@ -23,9 +23,11 @@ class BusType(enum.Enum):
 # We separate the logic for requesting device and enumerating device for WebHID
 # Because WebHID requestDevice needed user interaction
 # We only want one time user interaction
-def webhid_request_device():
+def webhid_request_device(filters=None):
+    import json
     devices = await_js('''
-        this.devices = await navigator.hid.requestDevice({filters: []});
+        const filters = ''' + json.dumps(filters or []) + ''';
+        this.devices = this.requestNative ? await this.requestNative(filters) : await navigator.hid.requestDevice({filters});
         this.previous_requested_devices_info = [];
         for (let [i, d] of this.devices.entries()) {
             const dd = {
@@ -37,7 +39,7 @@ def webhid_request_device():
                 'product_string': d.productName,
                 'usage_page': d.collections[0].usagePage,
                 'usage': d.collections[0].usage,
-                'interface_number': -1,
+                'interface_number': this.requestNative ? 3 : -1,
                 'fio_count': [d.collections[0].featureReports.length, d.collections[0].inputReports.length, d.collections[0].outputReports.length],
             }
             this.previous_requested_devices_info.push(dd);
@@ -76,7 +78,10 @@ def find_device(vid=None, pid=None, serial=None, path=None):
 class Device(object):
     def __init__(self, vid=None, pid=None, serial=None, path=None):
         self.__dev = find_device(vid, pid, serial, path)
-        await_js(f'this.devices[{self.__dev}].open()')
+        # open() is asynchronous. Wait for it to finish, otherwise the first
+        # feature report may fail with "An operation that changes the device
+        # state is in progress." while the device is still opening.
+        await_js(f'await this.devices[{self.__dev}].open()')
 
     def __enter__(self):
         return self
@@ -122,8 +127,13 @@ class Device(object):
         return (bytes([report_id]) + b)[:size]
 
     def close(self):
-        if self.__dev:
-            self.__dev.close()
+        if self.__dev is not None:
+            await_js(f'''
+                const d = this.devices[{self.__dev}];
+                if (d.opened) {{
+                    await d.close();
+                }}
+            ''')
             self.__dev = None
 
     @property
