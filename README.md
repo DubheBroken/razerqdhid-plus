@@ -1,57 +1,45 @@
+# RazerQDHID Plus
 
-# Razer Quick & Dirty HID
+## 项目简介
 
-更改 Razer Basilisk V3 (雷蛇巴蛇V3) 鼠标配置，使用抓包分析到的协议，没有借助雷蛇任何软件的代码。使用 Python 调用 [libusb/hidapi](https://github.com/libusb/hidapi) 通信，可跨平台使用。实现比较简单，主要是可以更改按键功能，可以读取和修改宏（巨集），其他开源软件没有实现。
+RazerQDHID Plus 是基于 [RazerQDHID](https://github.com/geezmolycos/razerqdhid) 二次开发的下游分支，提供 Windows WebView 客户端、网页界面和 Python 脚本。支持雷蛇 Basilisk V3 系列鼠标 DPI调节、按键映射、灯光策略编辑、板载宏查看和编辑。重点优化了GUI交互方式，使其更简单好用。
 
-借鉴了 [CalcProgrammer1/OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) 和 [openrazer](https://github.com/openrazer/openrazer) 的函数名、命令数值等，但是完全没有使用那些代码。
+## 三种启动方式
 
-本项目按照实现的顺序，分为两个部分，一个是实现雷蛇鼠标 HID 协议的 python 脚本部分，另一个是使用 Vue.js 编写的网页应用部分。
+| 方式 | 启动方法 | 环境要求 | 适用场景 |
+| --- | --- | --- | --- |
+| **WebView 客户端（推荐）** | 解压发布包完整目录，运行 [RazerQDHID.exe](./desktop/README.md) | Windows x64、Edge WebView2 运行时 | 日常图形化配置。首次连接默认只读，使用原生 HIDAPI，不受浏览器 WebHID 限制 |
+| WebUI 网页版 | 打开已部署的 HTTPS 页面，或在准备好依赖后运行 `npm run dev`，访问终端显示的 localhost 地址 | 支持 WebHID 的桌面浏览器，Windows 上要求 Chromium 内核低于 153 | 在兼容浏览器中直接调整设置，无需安装客户端 |
+| CLI 命令行 | 在仓库根目录运行 `python public/py/test.py` 枚举设备并查看输入报告 | Python、HIDAPI 和 Python 绑定 | 调试设备，或调用 [Python 协议模块](./public/py/) 编写自动化配置脚本 |
 
-这个项目可以通过两种方法使用：
+### WebUI 浏览器兼容性
 
-- 其一是在电脑本地运行 python 脚本，这种方式可以使用 python 代码操控鼠标的各项设置，适合编写自动化脚本、绑定快捷键修改鼠标设置等。
-- 其二是编译并运行（或直接通过项目发布的网站链接使用） Vue.js 实现的网页应用。这种方式使用时，程序完全在浏览器中运行，没有后端部分，通过浏览器的 WebHID API，前端 JavaScript 代码可以直接和鼠标通信。适合手动调整设置。
+**Windows 上，Chromium 内核 153 及以上版本无法通过 WebUI 配置受影响的雷蛇鼠标。** 即使页面能打开、设备能在选择框中出现，授权后也可能连接失败。Chrome 和 Edge 用户可分别打开 `chrome://version` 和 `edge://version` 查看版本。
 
-因为我只有Razer Basilisk V3 (雷蛇巴蛇V3，有线版) 这一款鼠标，其他的比较贵我没有买，所以目前只支持这一款。诸如无线版，什么终级版、专业版、35K 现在都**不**支持，但是我相信它们的协议都是差不多的，稍微修改一下，有可能可以正常运行，但是我不对可用性做保证，弄坏了也没法负责。
+此前，Chromium 在 Windows 上构造 HID 设备信息时，将顶层集合的类型默认为物理集合（Physical），导致部分受保护接口未被识别。从 153 版起，浏览器将其正确标记为应用集合（Application），并执行 WebHID 的保护规则。受影响鼠标的配置通道位于受保护的集合中，网页因此无法收发读写配置所需的特性报告（Feature Report）。
 
-[AlexDaichendt](https://github.com/AlexDaichendt) 指出 V3 Pro 使用的协议和 V3 是一样的，现在已经一并在网页应用中实现了。我发现这两个型号还是有些小区别的，如果有什么问题的话，欢迎提出贡献。
+建议保留浏览器安全更新，改用 **WebView 客户端** 或 CLI。客户端只用 WebView2 显示界面，由本地 Python 通过 HIDAPI 与鼠标通信。
 
-Changes configuration of Razer Basilisk V3 with analyzed reverse-engineered protocol. The project doesn't use proprietary code in Razer Synapse software. It uses python with [libusb/hidapi](https://github.com/libusb/hidapi) to communicate with the mouse, so it's cross-platform.
+相关资料：  
+[Chromium 官方问题记录 #536063911](https://issues.chromium.org/issues/536063911)   
+ [OpenMouse 对雷蛇鼠标在 Chrome 153 上连接失败的排查与版本对比](https://openmouse.app/blog/razer-windows-chrome-153)
 
-The implementation is easy, and its main functionality is to be able to bind mouse buttons with on board memory, and can read and alter macros, which other softwares haven't implemented.
+## 界面截图
 
-The project borrows some definitions and command values from [CalcProgrammer1/OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) and [openrazer](https://github.com/openrazer/openrazer), but other than that, it doesn't use any code from those projects.
+### 基础设置与 DPI 档位
 
-In the order of implementation, this project is divided into two parts: first is the python scripts to implement the HID protocol of Razer mouse, and another is the web app written with Vue.js.
+![基础设置中的回报率和 DPI 档位](./basic-settings.png)
 
-This project can be used in two ways:
+### 按键分配
 
-- The first way is to run the python scripts locally on your computer. In this way python code can be written to control settings of the mouse. It is suitable to use in automation scripting, or changing mouse settings with a hotkey.
-- The second way is to compile and run (or access the published website link) the Vue.js web app. With this way, the program runs totally in the browser. There is no backend part. By utilizing WebHID API of the browser, the front-end JavaScript code can communicate directly with the mouse. It is suitable to adjust settings manually.
+![按键映射与 Hypershift 设置](./button-mapping.png)
 
-Because I only have one Basilisk V3 (Wired) mouse, and other models are somewhat expensive, this project only supports this specific model now. For models such as "Ultimate" "Pro" "35K", it is currently NOT supported. However I believe the protocols are mostly the same. With little modification it may be possible to work just fine. Nevertheless I cannot ensure it is usable, and I can't be responsible if it breaks your mouse.
+### 灯光控制
+![灯光控制设置](./light_editor.png)
 
-[AlexDaichendt](https://github.com/AlexDaichendt) stated that according to his experience, the V3 Pro model supports the same protocol and it's intergrated into the webapp now. I noticed there are some subtle differences on RGB lighting and sensor between V3 and V3 Pro. Contributions are welcome if you find problems.
+### 宏编辑器
 
-## 编译和运行 / Compiling and Running
-
-### 本地运行 python 脚本 / Run python scripts locally
-
-首先，`git clone` 本仓库，然后，查看位于 [public/py 目录](./public/py/)的 python 脚本
-
-下载 [libusb/hidapi](https://github.com/libusb/hidapi)，放到 Python 可以加载的位置。使用 pip 安装 <https://pypi.org/project/hid/>。
-
-Firstly, `git clone` this repository. And then, find python scripts in [public/py folder](./public/py/).
-
-Download [libusb/hidapi](https://github.com/libusb/hidapi) and put it in a place Python can load. Then install <https://pypi.org/project/hid/> with pip.
-
-### 网页应用 / Web app
-
-直接访问 GitHub 简介下方的网址即可使用，需要[浏览器支持 WebHID API](https://developer.mozilla.org/en-US/docs/Web/API/WebHID_API#browser_compatibility)。
-
-网页应用的代码包括 `src` 目录下 Vue.js 编写的网页前端，它通过 [Pyodide](https://github.com/pyodide/pyodide) 在浏览器中运行 [public/py 目录](./public/py/)下的 python 脚本，并使用 WebHID API 实现与 hidapi 相同的接口，以达到免去后端运行的目的。因此，两种运行方式共享一套 python 编写的协议实现。
-
-The web app includes codes in `src` folder written with Vue.js. It runs python scripts located in [public/py folder](./public/py/) in the browser through [Pyodide](https://github.com/pyodide/pyodide). The same interface of hidapi library is reimplemented with WebHID API to eliminate the need of a backend server. Therefore, two ways of running share a same implementation of the protocol with Python.
+![编辑宏中的按键动作与延时](./macro-editor.png)
 
 ## 编译与部署 / Build and deploy
 
@@ -111,6 +99,62 @@ uv pip install --python .venv-desktop/Scripts/python.exe -r desktop/requirements
 分发整个 `dist-ssr/RazerQDHID/` 文件夹，保留 `_internal/`。目标电脑需要 Microsoft Edge WebView2 运行时，双击 `RazerQDHID.exe` 启动。首次连接默认只读，详见[桌面版说明](./desktop/README.md)。
 
 Distribute the entire `dist-ssr/RazerQDHID/` folder, including `_internal/`. The target PC needs Microsoft Edge WebView2 Runtime. Launch `RazerQDHID.exe`. The first connection defaults to read-only mode.
+
+## 上游项目原始介绍 / Original upstream overview
+
+> 以下保留上游作者对原版的说明。当前分支的启动方式和浏览器限制见上文。
+
+更改 Razer Basilisk V3 (雷蛇巴蛇V3) 鼠标配置，使用抓包分析到的协议，没有借助雷蛇任何软件的代码。使用 Python 调用 [libusb/hidapi](https://github.com/libusb/hidapi) 通信，可跨平台使用。实现比较简单，主要是可以更改按键功能，可以读取和修改宏（巨集），其他开源软件没有实现。
+
+借鉴了 [CalcProgrammer1/OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) 和 [openrazer](https://github.com/openrazer/openrazer) 的函数名、命令数值等，但是完全没有使用那些代码。
+
+本项目按照实现的顺序，分为两个部分，一个是实现雷蛇鼠标 HID 协议的 python 脚本部分，另一个是使用 Vue.js 编写的网页应用部分。
+
+这个项目可以通过两种方法使用：
+
+- 其一是在电脑本地运行 python 脚本，这种方式可以使用 python 代码操控鼠标的各项设置，适合编写自动化脚本、绑定快捷键修改鼠标设置等。
+- 其二是编译并运行（或直接通过项目发布的网站链接使用） Vue.js 实现的网页应用。这种方式使用时，程序完全在浏览器中运行，没有后端部分，通过浏览器的 WebHID API，前端 JavaScript 代码可以直接和鼠标通信。适合手动调整设置。
+
+因为我只有Razer Basilisk V3 (雷蛇巴蛇V3，有线版) 这一款鼠标，其他的比较贵我没有买，所以目前只支持这一款。诸如无线版，什么终级版、专业版、35K 现在都**不**支持，但是我相信它们的协议都是差不多的，稍微修改一下，有可能可以正常运行，但是我不对可用性做保证，弄坏了也没法负责。
+
+[AlexDaichendt](https://github.com/AlexDaichendt) 指出 V3 Pro 使用的协议和 V3 是一样的，现在已经一并在网页应用中实现了。我发现这两个型号还是有些小区别的，如果有什么问题的话，欢迎提出贡献。
+
+Changes configuration of Razer Basilisk V3 with analyzed reverse-engineered protocol. The project doesn't use proprietary code in Razer Synapse software. It uses python with [libusb/hidapi](https://github.com/libusb/hidapi) to communicate with the mouse, so it's cross-platform.
+
+The implementation is easy, and its main functionality is to be able to bind mouse buttons with on board memory, and can read and alter macros, which other softwares haven't implemented.
+
+The project borrows some definitions and command values from [CalcProgrammer1/OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) and [openrazer](https://github.com/openrazer/openrazer), but other than that, it doesn't use any code from those projects.
+
+In the order of implementation, this project is divided into two parts: first is the python scripts to implement the HID protocol of Razer mouse, and another is the web app written with Vue.js.
+
+This project can be used in two ways:
+
+- The first way is to run the python scripts locally on your computer. In this way python code can be written to control settings of the mouse. It is suitable to use in automation scripting, or changing mouse settings with a hotkey.
+- The second way is to compile and run (or access the published website link) the Vue.js web app. With this way, the program runs totally in the browser. There is no backend part. By utilizing WebHID API of the browser, the front-end JavaScript code can communicate directly with the mouse. It is suitable to adjust settings manually.
+
+Because I only have one Basilisk V3 (Wired) mouse, and other models are somewhat expensive, this project only supports this specific model now. For models such as "Ultimate" "Pro" "35K", it is currently NOT supported. However I believe the protocols are mostly the same. With little modification it may be possible to work just fine. Nevertheless I cannot ensure it is usable, and I can't be responsible if it breaks your mouse.
+
+[AlexDaichendt](https://github.com/AlexDaichendt) stated that according to his experience, the V3 Pro model supports the same protocol and it's intergrated into the webapp now. I noticed there are some subtle differences on RGB lighting and sensor between V3 and V3 Pro. Contributions are welcome if you find problems.
+
+## 编译和运行 / Compiling and Running
+
+### 本地运行 python 脚本 / Run python scripts locally
+
+首先，`git clone` 本仓库，然后，查看位于 [public/py 目录](./public/py/)的 python 脚本
+
+下载 [libusb/hidapi](https://github.com/libusb/hidapi)，放到 Python 可以加载的位置。使用 pip 安装 <https://pypi.org/project/hid/>。
+
+Firstly, `git clone` this repository. And then, find python scripts in [public/py folder](./public/py/).
+
+Download [libusb/hidapi](https://github.com/libusb/hidapi) and put it in a place Python can load. Then install <https://pypi.org/project/hid/> with pip.
+
+### 网页应用 / Web app
+
+直接访问 GitHub 简介下方的网址即可使用，需要[浏览器支持 WebHID API](https://developer.mozilla.org/en-US/docs/Web/API/WebHID_API#browser_compatibility)。
+
+网页应用的代码包括 `src` 目录下 Vue.js 编写的网页前端，它通过 [Pyodide](https://github.com/pyodide/pyodide) 在浏览器中运行 [public/py 目录](./public/py/)下的 python 脚本，并使用 WebHID API 实现与 hidapi 相同的接口，以达到免去后端运行的目的。因此，两种运行方式共享一套 python 编写的协议实现。
+
+The web app includes codes in `src` folder written with Vue.js. It runs python scripts located in [public/py folder](./public/py/) in the browser through [Pyodide](https://github.com/pyodide/pyodide). The same interface of hidapi library is reimplemented with WebHID API to eliminate the need of a backend server. Therefore, two ways of running share a same implementation of the protocol with Python.
 
 ## 协议逆向文档 / Reverse-engineer documentation
 
