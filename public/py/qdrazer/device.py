@@ -70,7 +70,14 @@ class Device:
     def set_button_function(self, fn, button, hypershift=pt.Hypershift.OFF, *, profile=pt.Profile.DEFAULT):
         self.sr_with(0x020c, '>BBB7s', profile.value, button.value, hypershift.value, bytes(fn))
     def get_button_function(self, button, hypershift=pt.Hypershift.OFF, *, profile=pt.Profile.DEFAULT):
-        return pt.ButtonFunction.from_buffer_copy(self.sr_with(0x028c, '>BBB7s', profile.value, button.value, hypershift.value)[0])
+        # Repeated reads use the same command ID. Some firmware returns a
+        # different layer flag even for valid shared mappings; verify the address.
+        for attempt in range(3):
+            pid, bid, _, raw = self.sr_with(0x028c, '>BBB7s', profile.value, button.value, hypershift.value, all=True)
+            if (pid, bid) == (profile.value, button.value):
+                return pt.ButtonFunction.from_buffer_copy(raw)
+            sleep(0.02)
+        raise pt.RazerException(f'按键回包不匹配，未更新 {profile.name}/{button.name}')
 
     def set_polling_rate(self, delay_ms, *, profile=pt.Profile.DEFAULT):
         self.sr_with(0x000e, '>BB', profile.value, delay_ms)

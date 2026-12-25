@@ -31,3 +31,6 @@ public/pyodide
 *.njsproj
 *.sln
 *.sw?
+macro-names.json
+
+/desktop/write-enabled.txt

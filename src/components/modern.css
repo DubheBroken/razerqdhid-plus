@@ -1,0 +1,92 @@
+.plus{
+  --p:78% .17 158;--pc:19% .03 160;--b1:23% .014 240;--b2:19% .014 240;--b3:30% .015 240;--bc:92% .01 230;
+  --edge:#303d46;--mint:#64ebad;--muted:#a0b2bf;
+  font:14px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#ebf3f6;
+  background:radial-gradient(ellipse at 80% 0,#12312e,transparent 48%),#0e151b;
+  min-height:100vh;padding:0 clamp(16px,3vw,48px) 48px;color-scheme:dark
+}
+body:has(.plus){background:#0e151b}
+#app:has(.plus){padding:0;max-width:1440px;margin:auto}
+.switchbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:16px 0}
+.switchbar strong{margin-right:auto;letter-spacing:.06em;display:flex;gap:9px;align-items:center}
+.switchbar img{width:28px}
+.switchbar button,.studio button,.plus .join-item{border:1px solid transparent;border-radius:8px;padding:7px 13px;font-size:13px;font-weight:500}
+.switchbar button[aria-pressed=true]{background:#24513e;color:#95ffd0}
+.plus .switchbar{border-bottom:1px solid var(--edge)}
+.plus .landing{max-width:610px;margin:7vh auto 0;padding:32px 42px;border:1px solid #34494c;background:linear-gradient(145deg,#1b292f,#151d25);border-radius:20px;box-shadow:0 26px 72px #0004}
+.plus .landing h1{font-weight:650;margin:0 0 22px;font-size:24px}
+.plus h1 img{display:none}
+.plus .landing .btn.block{width:100%;margin-top:16px}
+.plus .landing details{color:var(--muted);margin-top:18px}
+.plus .landing summary{opacity:1;cursor:pointer}
+.plus .landing .space-y-3{background:#101920;border-radius:12px;padding:18px;margin-bottom:20px}
+.plus .landing .text-sm,.plus .note{color:var(--muted)}
+.plus .btn{border:1px solid var(--edge);background:#24323c;color:#e0eaf0;border-radius:8px;box-shadow:none}
+.plus .btn-primary,.plus .studio .primary{background:var(--mint);color:#0e2d22;font-weight:700}
+.plus .btn-error,.plus .danger{color:#ff9999}
+.plus .btn-active,.plus .chosen{background:#193e34!important;color:var(--mint)!important;border-color:#31765a!important}
+.plus button:not(:disabled):hover{filter:brightness(1.22);border-color:#58aa8c}
+.plus button:disabled,.plus .btn-disabled{opacity:.38;cursor:not-allowed}
+.plus .workspace>h1{display:none}
+.plus .workspace>div:first-of-type{margin:18px 0;display:flex;align-items:center;gap:16px;color:var(--muted)}
+.plus .join{gap:6px}
+.plus main{gap:22px;align-items:flex-start}
+.plus main>.join{width:158px;flex:none;position:sticky;top:16px}
+.plus main>.join button{justify-content:flex-start;background:transparent;border-color:transparent;font-size:15px;gap:14px;color:#b0bfcb}
+.plus main>.join button:before{content:attr(data-icon);width:20px;text-align:center;font:19px 'Segoe UI Symbol';color:inherit}
+.plus main>.join [data-tab=macro]:after{content:'编辑器';font-size:10px;margin-left:auto;color:var(--mint)}
+.plus main>.join [data-tab=info]{border-top:1px solid var(--edge);margin-top:16px}
+.plus .panel{flex:1;min-width:0;overflow:auto;background:#161f27;border:1px solid var(--edge);border-radius:16px;padding:22px 26px;min-height:470px}
+.plus .heading{font-weight:650;font-size:21px;display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.plus .heading small{color:var(--muted);font-size:12px;font-weight:400}
+.plus h2{font-size:16px;font-weight:600;color:var(--mint);margin:16px 0 12px;border-top:1px solid var(--edge);padding-top:15px}
+.plus h2:first-child{margin-top:0;padding-top:0;border:0}
+.plus .form-control{gap:8px}
+.plus .form-control>.grid{gap:6px}
+.plus .input,.plus .textarea,.plus .select,.studio input,.studio select{background:#101820;border:1px solid #394952;border-radius:7px;color:#ecf7fa}
+.plus input:focus,.plus select:focus,.plus textarea:focus{outline:1px solid var(--mint)}
+.plus .range,.plus .toggle:checked,.plus .checkbox:checked{color:var(--mint)}
+.plus .form-control .grid-flow-col input{width:100%;min-width:62px;max-width:110px}
+.plus .form-control .input-primary{border-color:var(--mint)}
+.plus .form-control>.flex{flex-wrap:wrap}
+.plus .form-control .grid-cols-4{width:100%;gap:6px}
+.plus .grid-cols-4 .btn{height:auto;min-height:42px;flex-wrap:nowrap;padding:6px}
+.plus .grid-cols-4 .opacity-40{opacity:.72}
+.plus .studio{min-width:0}
+.studio :is(.library,.palette,.rowline,.params,.tools,.macro-action){display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.studio .library{border-bottom:1px solid var(--edge);padding-bottom:14px}
+.studio .library strong{margin-right:12px}
+.studio .rowline{margin:14px 0;gap:12px;color:var(--muted)}
+.studio .rowline>button:last-child{margin-left:auto}
+.studio input,.studio select{width:100px;padding:6px 8px}
+.studio select{width:136px}
+.studio button{background:#263540;color:#dde9ef;padding:6px 10px}
+.studio .rowline input.macro-title{width:210px}
+.studio .params select.wheel-method{width:186px}
+.studio .library button{overflow-wrap:anywhere}
+.studio .palette select{width:94px}
+.studio .palette button{color:#90eac1;background:#19352f}
+.studio .empty{text-align:center;padding:48px 12px;border:dashed 1px #394952;border-radius:10px;margin:18px 0;color:var(--muted)}
+.studio .empty b{font-size:17px;color:#e5edf3;display:block;margin-bottom:6px}
+.studio .macro-actions{display:flex;flex-direction:column;gap:6px;margin:14px 0;max-height:43vh;overflow:auto}
+.studio .macro-action{background:#101820;border-left:3px solid #7baff9;padding:10px;flex:none;border-radius:6px;gap:12px}
+.studio [data-kind=delay]{border-color:#e5b16b}
+.studio [data-kind=mouse_button]{border-color:var(--mint)}
+.studio .macro-action small{color:#90a2b2;font-family:monospace}
+.studio .macro-action strong{width:62px;font-weight:500}
+.studio .params{flex:1;min-width:210px}
+.studio .macro-action button{padding:4px 7px;font-size:12px}
+.studio .tools{margin-left:auto}
+.studio .note{font-size:12px}
+.studio [role=status]{color:var(--mint);overflow-wrap:anywhere}
+.plus footer{background:#101820ed;padding:6px 16px!important;left:0;z-index:5}
+@media(max-width:970px){.plus main{flex-direction:column;gap:10px}.plus main>.join{position:static;flex-direction:row;width:100%;flex-wrap:wrap}.plus main>.join button{padding:6px 10px;height:36px;min-height:36px}.plus main>.join button:before,.plus main>.join button:after{display:none}.plus main>.join [data-tab=info]{margin:0;border:0}.plus .panel{width:100%;padding:16px}.plus .landing{margin-top:3vh}}
+
+.studio .macro-action .grip{cursor:grab;user-select:none;font-size:21px;line-height:1;color:var(--muted);background:transparent;padding:5px}
+.studio .grip:active{cursor:grabbing}
+.studio .moving{opacity:.48}
+.studio .macro-action.before{box-shadow:inset 0 3px var(--mint)}
+.studio .macro-action.after{box-shadow:inset 0 -3px var(--mint)}
+.studio .params input[aria-invalid=true]{border-color:#ff6677;outline:2px solid #ff6677;outline-offset:-1px}
+.studio .field-error{flex-basis:100%;color:#ff939d;font-size:12px}
+.studio .params select:not(.key-menu){width:95px}

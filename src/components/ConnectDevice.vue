@@ -1,18 +1,37 @@
 <script setup lang="ts">
 import { desktop, session } from '../native';
-import { ref, inject, computed } from 'vue';
+import { ref, inject, computed, onMounted, onUnmounted } from 'vue';
 import type { Ref } from 'vue';
 import PythonRunner from './PythonRunner.vue';
 const emit = defineEmits(['deviceCreated', 'deviceNotCreated']);
 const runPython = inject<Ref<Function | null>>('runPython');
 
 const writable = ref(false);
+const waiting = ref(desktop)
+const preferenceError=ref('')
+async function preference(value:boolean|null=null){
+  waiting.value=true
+  try{
+    writable.value=await (window as any).pywebview.api.write_preference(value)
+    preferenceError.value=''
+  }catch(e){
+    writable.value=value===true
+    preferenceError.value='无法保存或读取写入设置，仅本次生效。请检查程序目录权限。'
+  }finally{waiting.value=false}
+}
+function restore(){void preference()}
+onMounted(()=>{
+  if(!desktop)return
+  if((window as any).pywebview?.api)restore()
+  else window.addEventListener('pywebviewready',restore,{once:true})
+})
+onUnmounted(()=>window.removeEventListener('pywebviewready',restore))
 const customPath = ref(null);
 const connecting = ref(false);
 const connectError = ref('');
 
 async function requestDevice(){
-  if (!runPython?.value || connecting.value) {
+  if (!runPython?.value || connecting.value || waiting.value) {
     return;
   }
   connecting.value = true;
@@ -110,7 +129,7 @@ async function setCustomVidPid() {
 }
 
 const isPythonReady = computed(() => {
-  return Boolean(runPython?.value);
+  return !waiting.value && Boolean(runPython?.value);
 });
 
 </script>
@@ -119,8 +138,9 @@ const isPythonReady = computed(() => {
     <h1><img src="/snakemouse.svg" class="inline h-[1em]" />雷蛇巴塞利斯蛇 V3 板载配置工具</h1>
     <div v-if="desktop" class="space-y-3">
       <p>Windows · USB HID　支持 Basilisk V3 / V3 Pro</p>
-      <label class="flex gap-2 items-center"><input class="checkbox checkbox-sm" type="checkbox" v-model="writable" :disabled="connecting"/>允许本次连接写入鼠标配置</label>
-      <p class="text-sm">{{ writable ? '连接时需再次确认，修改设置会自动写入。' : '默认只读，可查看配置，修改不会保存。' }}</p>
+      <label class="flex gap-2 items-center"><input class="checkbox checkbox-sm" type="checkbox"  :checked="writable" @change="preference(($event.target as HTMLInputElement).checked)" :disabled="connecting||waiting"/>允许写入鼠标配置（记住选择）</label>
+      <p class="text-sm">{{ writable ? '已开启写入，连接后部分设置会自动写入鼠标。' : '当前只读，可查看配置，修改不会保存。' }}</p>
+      <p class="text-error" v-if="preferenceError">{{preferenceError}}</p>
     </div>
     <template v-else>
     <div>请使用支持 WebHID 的浏览器，点击「连接鼠标」后选择设备。</div>

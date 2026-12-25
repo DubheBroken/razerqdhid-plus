@@ -16,6 +16,7 @@ export function makeBridge(bridgeData: ModelRef<BridgeData>, bridgeStatus: Model
     } else {
       modelRef = ref<T>();
     }
+    let readVersion = 0;
     let noWriteOnce = false;
     let noUpdateOnce = false;
     // the following watch is for updating self value when outer (upstream) value changes
@@ -29,9 +30,11 @@ export function makeBridge(bridgeData: ModelRef<BridgeData>, bridgeStatus: Model
     const read = () => {
       if (props.hard) {
         if (name) { bridgeStatus.value[name] = 'reading'; }
+        const version = ++readVersion;
         props.py(getPy.replace('%p', 'profile=pt.Profile[profile]'), {
           locals: {profile: props.activeProfile.toUpperCase(), ...getLocals()}
         }).then((r: any) => {
+          if (version !== readVersion) return;
           if (modelRef.value !== r) {
             noWriteOnce = true;
             modelRef.value = r;
@@ -51,12 +54,14 @@ export function makeBridge(bridgeData: ModelRef<BridgeData>, bridgeStatus: Model
       if (name) { bridgeData.value[name] = value; } // sync outer value
       if (noWriteOnce) { noWriteOnce = false; return; }
       if (!props.hard || value === undefined) { return; }
+      ++readVersion;
+      const locals = {profile: props.activeProfile.toUpperCase(), ...setLocals(JSON.parse(JSON.stringify(value)) as Exclude<T, undefined>)};
       if (lastWrite) { clearTimeout(lastWrite); }
       if (name) { bridgeStatus.value[name] = 'writing'; }
       lastWrite = setTimeout(() => { // rate limit the write operation
         lastWrite = null;
         props.py(setPy.replace('%p', 'profile=pt.Profile[profile]'), {
-          locals: {profile: props.activeProfile.toUpperCase(), ...setLocals(JSON.parse(JSON.stringify(value)) as Exclude<T, undefined>)}
+          locals
         }).finally(() => {
           if (name) { bridgeStatus.value[name] = 'idle'; }
         });

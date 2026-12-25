@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { deleteWithBindings } from './deleteMacro'
+import { desktop, session } from '../native'
 import { ref, computed } from 'vue';
 
 import { RunPython } from '../main';
@@ -74,11 +76,8 @@ def f(macro_id, func):
 f(macro_id, func)
   `, {locals: {macro_id: macroId, func: func}});
 }
-async function deleteMacro(macroId: number) {
-  return await props.py(`
-device.delete_macro(macro_id)
-  `, {locals: {macro_id: macroId}});
-}
+const deleting=ref(false)
+const deletionMessage=ref('')
 
 function parseIntDefault(s: string, defaultValue: any) {
   const num = parseInt(s);
@@ -89,12 +88,16 @@ const selectedMacroId = ref<number | null>(null);
 const macroContentInput = ref<string>('');
 const saveTargetMacroId = ref<number | null>(null);
 
-function tryDelete() {
-  if (selectedMacroId.value !== null) {
-    deleteMacro(selectedMacroId.value).then(() => {
-      dummyRefresh.value++;
-    });
-  }
+async function tryDelete() {
+  if(selectedMacroId.value===null||deleting.value)return
+  deleting.value=true
+  deletionMessage.value='正在核对按键绑定…'
+  try{
+    const result=await deleteWithBindings(props.py,selectedMacroId.value)
+    deletionMessage.value=result??'已取消删除'
+    if(result!==null){selectedMacroId.value=null;dummyRefresh.value++}
+  }catch(e){deletionMessage.value=String(e)}
+  finally{deleting.value=false}
 }
 
 function tryLoad() {
@@ -140,6 +143,7 @@ async function importMacros() {
 <template>
   <div class="min-w-[30em]">
     <h2>编辑单个宏</h2>
+    <p role="status">{{deletionMessage}}</p>
     <label class="flex flex-row gap-4 items-baseline">
       <span class="flex-shrink-0">选择已有宏</span>
       <select class="select select-bordered w-full max-w-xs" v-model="selectedMacroId">
@@ -147,7 +151,7 @@ async function importMacros() {
         <option v-for="macroId in macroList" :value="macroId">{{ '0x' + macroId.toString(16).padStart(4, '0') }}</option>
       </select>
       <button class="btn btn-primary" @click="tryLoad">读取</button>
-      <button class="btn btn-error" @click="tryDelete">删除</button>
+      <button class="btn btn-error" @click="tryDelete" :disabled="deleting||(desktop&&!session.writable)">删除</button>
     </label>
     <textarea
       placeholder="宏内容（YAML）"

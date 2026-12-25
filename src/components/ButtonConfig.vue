@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { label } from "./labels";
-import { computed, ref } from 'vue';
+import { loadNames, macroTitle } from './macroNames'
+import { desktop, session } from '../native'
+import { computed, ref, onMounted } from 'vue';
 
 import { RunPython } from '../main';
 import { BridgeData, BridgeStatus, makeBridge } from './bridge';
-import { hidConsumerCode, hidKeyboardCode } from './hidcode';
+import { hidConsumerCode, selectableKeys } from './hidcode';
 import { fromHexString, toHexString } from './hexString';
 
 const props = defineProps<{
@@ -13,10 +15,43 @@ const props = defineProps<{
   activeProfile: string;
 }>();
 
+const macroIds = ref<number[]>([])
+onMounted(async()=>{
+  if(!props.hard)return
+  try{
+    macroIds.value=await props.py('device.get_macro_list()')
+    await loadNames(props.py)
+  }catch(e){console.warn('无法读取宏列表或名称',e)}
+})
 const bridgeData = defineModel<BridgeData>('bridgeData', {default: {}});
 const bridgeStatus = defineModel<BridgeStatus>('bridgeStatus', {default: {}});
 
-const bridge = makeBridge(bridgeData, bridgeStatus, props);
+const notice=ref('')
+const writeError=ref('')
+const bridge = makeBridge(bridgeData, bridgeStatus, {
+  get activeProfile(){return props.activeProfile},
+  get hard(){return props.hard},
+  async py(code:string, opts:any){
+    const {button,hypershift,profile,value}=opts.locals
+    const target=label(profile.toLowerCase())+' · '+label(button)+(hypershift?' (Hypershift)':'')
+    try{
+      if(value)notice.value='正在核对 '+target
+      const result=await props.py(code,opts)
+      if(value){notice.value='已回读确认 '+target;writeError.value=''}
+      return result
+    }catch(e){
+      notice.value=''
+      writeError.value=target+' 操作失败，请重新读取。'+String(e).slice(-180)
+      throw e
+    }
+  }
+})
+function confirmTilt(fn:string){
+  if(confirm('将「'+label(props.activeProfile)+' / '+label(selectedButton.value)+(selectedHypershift.value?' / Hypershift':'')+'」改为按住'+(fn==='wheel_left'?'左':'右')+'滚？这将替换此键当前的功能。'))tiltBinding(fn)
+}
+function tiltBinding(fn:string){
+  selectedButtonFunction.value=['mouse',{fn,double_click:false,turbo:20}]
+}
 
 const buttonsLayout = [
   'aim', 'left', 'middle', 'right',
@@ -53,6 +88,7 @@ def f(profile, button, hypershift):
       return ct, m
     elif ct == 'macro':
       m = bf.get_macro()
+      m.setdefault('times', 1)
       if 'mode' in m:
         m['mode'] = m['mode'].name.lower()
       return ct, m
@@ -114,10 +150,12 @@ def f(profile, button, hypershift, value):
     bf.set_fn_value(fn_value)
   else:
     getattr(bf, 'set_' + ct)(**m)
-  device.set_button_function(bf,
-    pt.Button[button.upper()],
-    pt.Hypershift.ON if hypershift else pt.Hypershift.OFF,
-    %p)
+  target = pt.Button[button.upper()]
+  layer = pt.Hypershift.ON if hypershift else pt.Hypershift.OFF
+  device.set_button_function(bf, target, layer, %p)
+  actual = device.get_button_function(target, layer, profile=pt.Profile[profile])
+  if (bf._fn_class, bf.get_fn_value()) != (actual._fn_class, actual.get_fn_value()):
+    raise RuntimeError('设备回读与设置不符，请重新加载按键页')
 f(profile, button, hypershift, value)
 `, (value) => {
   return {button: b, hypershift: hs, value: value};
@@ -155,11 +193,13 @@ function resetFunctionCategory(newCategory: string) {
   if (newCategory === 'disabled') {
     selectedButtonFunction.value = ['disabled', {}];
   } else if (newCategory === 'mouse') {
-    selectedButtonFunction.value = ['mouse', {'fn': 'left', 'double_click': false, 'turbo': null}];
+    if(['wheel_left','wheel_right'].includes(selectedButton.value)){
+      tiltBinding(selectedButton.value)
+    }else selectedButtonFunction.value = ['mouse', {'fn': 'left', 'double_click': false, 'turbo': null}];
   } else if (newCategory === 'keyboard') {
     selectedButtonFunction.value = ['keyboard', {'key': 0x04, 'modifier': [], 'turbo': null}];
   } else if (newCategory === 'macro') {
-    selectedButtonFunction.value = ['macro', {'macro_id': 0x0000, mode: 'macro_fixed', times: 1}];
+    selectedButtonFunction.value = ['macro', {'macro_id': macroIds.value[0] ?? 0, mode: 'macro_fixed', times: 1}];
   } else if (newCategory === 'dpi_switch') {
     selectedButtonFunction.value = ['dpi_switch', {'fn': 'next_loop', dpi: [800, 800], stage: 1}];
   } else if (newCategory === 'profile_switch') {
@@ -187,6 +227,11 @@ function toggleKeyboardModifier(m: string) {
   }
 }
 
+function bindingLabel(button:string){
+  const [kind,options]=buttonFunctionMap[button+(selectedHypershift.value?'_hypershift':'')].value
+  return kind==='macro'?macroTitle(options.macro_id):label(kind)
+}
+
 function toggleSystemFn(m: string) {
   if (selectedButtonFunction.value[1].fn.includes(m)) {
     // included, remove
@@ -206,14 +251,15 @@ function parseIntDefault(s: string, defaultValue: number) {
 <template>
   <div class="form-control">
     <h2>按键</h2>
+    <div v-if="writeError || notice" role="status" :class="{'text-error':writeError}">{{writeError||notice}}</div>
     <div class="flex flex-row items-baseline">
       <div class="grid grid-cols-4">
         <button class="btn text-xs flex flex-col"
           :class="{'btn-active': selectedButton === b, 'btn-warning': selectedHypershift}"
-          v-for="b in buttonsLayout"
+          v-for="b in buttonsLayout" :data-button="b"
           @click="selectedButton = b">
           <span>{{ label(b) }}</span>
-          <span class="opacity-40">{{ label(buttonFunctionMap[b + (selectedHypershift ? '_hypershift' : '')].value[0]) }}</span>
+          <span class="opacity-40 truncate max-w-full" :title="bindingLabel(b)">{{ bindingLabel(b) }}</span>
         </button>
       </div>
     </div>
@@ -225,6 +271,12 @@ function parseIntDefault(s: string, defaultValue: number) {
     </div>
     <div>每个按键可分别设置常规功能和 Hypershift 功能。</div>
     <div>先将一个按键设为「Hypershift 键」，按住它即可使用第二套按键功能。</div>
+    <div class="flex flex-wrap gap-2 items-center" v-if="hard">
+      <span>{{label(selectedButton)}} · 原生横滚</span>
+      <button v-for="dir in ['wheel_left','wheel_right']" class="btn btn-sm" :disabled="desktop&&!session.writable"
+        @click="confirmTilt(dir)">{{dir==='wheel_left'?'← 按住左滚':'按住右滚 →'}}</button>
+      <small>直接改绑当前键，每 20 毫秒滚动一次，抬起停止</small>
+    </div>
     <h2>按键功能</h2>
     <div class="grid grid-cols-4 items-baseline mb-4">
       <button class="btn btn-sm"
@@ -286,7 +338,8 @@ function parseIntDefault(s: string, defaultValue: number) {
           :value="selectedButtonFunction[1].key ?? 0"
           @change="(event) => {selectedButtonFunction[1].key = parseIntDefault(event.target?.value, 0x04)}"/>
         <select class="select select-bordered w-full max-w-xs" v-model="selectedButtonFunction[1].key">
-          <option v-for="[code, name] in Object.entries(hidKeyboardCode)" :value="parseInt(code)">{{ code }} {{ name }}</option>
+          <option disabled v-if="!(selectedButtonFunction[1].key in selectableKeys)" :value="selectedButtonFunction[1].key">HID {{ selectedButtonFunction[1].key }}</option>
+          <option v-for="[code, name] in Object.entries(selectableKeys)" :value="parseInt(code)">{{ code }} {{ name }}</option>
         </select>
       </div>
       <span>修饰键 </span>
@@ -319,23 +372,25 @@ function parseIntDefault(s: string, defaultValue: number) {
       </div>
     </div>
     <div v-else-if="selectedButtonFunction[0] == 'macro'">
-      <div>请填写已有的宏 ID。可在「宏」页面创建或编辑宏。</div>
+      <div>选择板载宏。可在「宏」页面编辑动作和名称。</div>
       <div class="h-2"></div>
       <div class="flex flex-row gap-4 place-items-center">
-        <span>宏 ID</span>
-        <input class="input input-sm input-bordered"
-          :value="'0x' + (selectedButtonFunction[1].macro_id ?? 0).toString(16).padStart(4, '0')"
-          @change="(event) => selectedButtonFunction[1].macro_id = parseIntDefault(event.target?.value, 0)"/>
+        <span>绑定宏</span>
+        <select v-if="macroIds.length" class="select select-bordered" aria-label="绑定宏" v-model.number="selectedButtonFunction[1].macro_id">
+          <option v-if="!macroIds.includes(selectedButtonFunction[1].macro_id)" :value="selectedButtonFunction[1].macro_id" disabled>未找到 #{{selectedButtonFunction[1].macro_id}}</option>
+          <option v-for="id in macroIds" :key="id" :value="id">{{macroTitle(id)}}</option>
+        </select>
+        <input v-else type="number" min="0" max="65535" class="input input-sm input-bordered" aria-label="宏编号" v-model.number.lazy="selectedButtonFunction[1].macro_id"/>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
         <label class="label cursor-pointer space-x-4">
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].mode === 'macro_fixed'"
-            @change="selectedButtonFunction[1].mode = 'macro_fixed'" />
+            @change="selectedButtonFunction[1].mode = 'macro_fixed';selectedButtonFunction[1].times ??= 1" />
           <span>重复</span>
         </label>
         <input class="input input-sm input-bordered w-20"
-          :value="selectedButtonFunction[1].times.toString()"
+          :value="String(selectedButtonFunction[1].times ?? 1)"
           @change="(event) => selectedButtonFunction[1].times = parseIntDefault(event.target?.value, 1)"/>
           <span>次</span>
       </div>

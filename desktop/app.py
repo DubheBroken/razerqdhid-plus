@@ -38,6 +38,47 @@ class Mouse:
                 self._device.close()
                 self._device = None
 
+    def write_preference(self, value):
+        self._check()
+        if TEST:
+            return False
+        folder = Path(sys.executable if getattr(sys, 'frozen', False) else __file__).parent
+        path = folder / 'write-enabled.txt'
+        with self._lock:
+            if value is not None:
+                if type(value) is not bool:
+                    raise ValueError('无效的写入设置')
+                path.write_text('1' if value else '0', encoding='ascii')
+            return path.exists() and path.read_bytes() == b'1'
+
+
+    def macro_names(self, scope, mid, name):
+        import json
+        import re
+        import tempfile
+        self._check()
+        if not re.fullmatch('[0-9a-f]{24}', scope):
+            raise ValueError('设备标识无效')
+        folder = Path(sys.executable if getattr(sys, 'frozen', False) else __file__).parent
+        path = folder / 'macro-names.json'
+        with self._lock:
+            data = json.loads(path.read_text('utf8')) if path.exists() else {}
+            names = data.setdefault(scope, {})
+            if mid is not None:
+                if type(mid) is not int or not 0 <= mid <= 65535 or not isinstance(name, str) or len(name)>48:
+                    raise ValueError('宏名称或编号无效')
+                if TEST:
+                    raise PermissionError('自检不保存名称')
+                if name.strip():
+                    names[str(mid)] = name.strip()
+                else:
+                    names.pop(str(mid), None)
+                with tempfile.NamedTemporaryFile('w', encoding='utf8', dir=folder, delete=False) as tmp:
+                    json.dump(data, tmp, ensure_ascii=False, indent=2)
+                Path(tmp.name).replace(path)
+            return names
+
+
     def scan(self, filters, writable):
         self._check()
         with self._lock:
@@ -62,14 +103,10 @@ class Mouse:
         with self._lock:
             self._close()
             item = self._items[index]
-            if self._requested:
-                if not self._window.create_confirmation_dialog(
-                        '允许修改鼠标配置？', '本次连接中，编辑设置会直接写入鼠标。确认开启写入？'):
-                    raise PermissionError('已取消写入模式，请选择只读连接。')
-                self._writable = True
             dev = hid.device()
             dev.open_path(item['path'])
             self._device = dev
+            self._writable = self._requested and not TEST
 
     def send(self, data):
         self._check()
@@ -131,10 +168,83 @@ def smoke(mouse):
             js(f"document.querySelector('main [data-tab={tab}]').click();undefined")
             time.sleep(2)
             print(tab, sorted(map(hex, mouse._seen)), flush=True)
+        # Check both complete interfaces and exercise the draft without writing.
+        def click(selector):
+            js(f"document.querySelector('{selector}').click();undefined")
+            time.sleep(.3)
+        click('[data-tab=macro]')
+        click('#old-ui')
+        legacy = js("!!document.querySelector('textarea[placeholder*=YAML]')")
+        click('#new-ui')
+        time.sleep(.8)
+        click('[data-add=click]')
+        layout_ok = js("""(() => {
+            const rows = [...document.querySelectorAll('.studio .macro-action')];
+            return rows.length === 3 && rows.every((row, i) =>
+                ['::before', '::after'].every(part => getComputedStyle(row, part).content === 'none')
+                && (!i || row.getBoundingClientRect().top >= rows[i-1].getBoundingClientRect().bottom)
+                && row.scrollWidth <= row.clientWidth);
+        })()""")
+        click('[data-add=tap]')
+        click('[data-add=mouse_wheel]')
+        keys_ok = js("""(() => {
+            const menus = [...document.querySelectorAll('.studio .key-menu')];
+            return menus.length === 3 && menus.every(menu =>
+                menu.options[0].value === '4' && [...menu.options].every(o => Number(o.value) >= 4));
+        })()""")
+        def simulate(script):
+            return js('(() => {' + script + '})()')
+        simulate('''
+            const input = document.querySelector('[data-kind=delay] input')
+            input.value = '0'
+            input.dispatchEvent(new Event('input', {bubbles:true}))
+        ''')
+        invalid_ok = simulate('''
+            const input = document.querySelector('[data-kind=delay] input')
+            const blocked = input.getAttribute('aria-invalid') === 'true'
+                && !!document.querySelector('.field-error') && document.querySelector('[data-save]').disabled
+            input.value = '100'
+            input.dispatchEvent(new Event('input', {bubbles:true}))
+            const unit = document.querySelector('[data-kind=delay] select')
+            unit.value = 's'
+            unit.dispatchEvent(new Event('change', {bubbles:true}))
+            return blocked
+        ''')
+        simulate('''
+            for (const b of document.querySelectorAll('.capture')) {
+                b.focus()
+                b.click()
+                b.dispatchEvent(new KeyboardEvent('keydown', {code:'KeyZ', bubbles:true}))
+            }
+            const dataTransfer = new DataTransfer()
+            for (const [selector, event] of [['[data-kind=mouse_wheel] .grip','dragstart'],
+                    ['.macro-action','dragover'], ['.macro-action','drop']]) {
+                document.querySelector(selector).dispatchEvent(new DragEvent(event,
+                    {bubbles:true, cancelable:true, dataTransfer}))
+            }
+        ''')
+        edit_ok = simulate('''
+            const keys = [...document.querySelectorAll('[data-kind=keyboard] select')]
+            return document.querySelector('.macro-action').dataset.kind === 'mouse_wheel'
+                && document.querySelector('[data-kind=delay] input').value === '0.1'
+                && keys.length === 2 && keys.every(k => k.value === '29')
+        ''')
+        click('[data-save]')
+        for _ in range(25):
+            if js("document.querySelector('.studio [role=status]').innerText.includes('校验通过')"):
+                break
+            time.sleep(.2)
+        else:
+            raise RuntimeError('Macro draft validation failed')
+        click('[data-tab=basic]')
+        click('[data-tab=macro]')
+        draft_ok = js("document.querySelectorAll('.studio .macro-action').length === 7")
+        click('[data-tab=info]')
+        time.sleep(1)
         print('blocked', mouse._blocked, 'tables', js("document.querySelectorAll('main table').length"))
         print('errors', js("window.desktopErrors || []"))
         expected = {0x82, 0x81, 0x485, 0x486, 0x28c, 0xf82, 0x581, 0x68b, 0xb8b, 0x68e}
-        mouse._passed = (expected <= mouse._seen <= READS and not mouse._blocked
+        mouse._passed = (invalid_ok and edit_ok and legacy and keys_ok and layout_ok and draft_ok and expected <= mouse._seen <= READS and not mouse._blocked
                          and js("document.body.innerText.includes('固件版本') && !window.desktopErrors && !!document.querySelector('main table') && document.querySelector('main table tr:nth-child(2) td:nth-child(2)').innerText.length > 0"))
         if not mouse._seen:
             print(js("document.body.innerText.slice(0,450)"))

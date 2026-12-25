@@ -343,7 +343,7 @@ class ButtonFunction(ctypes.Structure):
             macro_id, times = struct.unpack('>HB', self.get_fn_value())
             return dict(mode=mode, macro_id=macro_id, times=times)
         else:
-            macro_id = struct.unpack('>H', self.get_fn_value())
+            macro_id, = struct.unpack('>H', self.get_fn_value())
             return dict(mode=mode, macro_id=macro_id)
     
     def set_dpi_switch(self, fn, stage=None, dpi=None):
@@ -514,17 +514,21 @@ class MacroOp:
             is_b=self.op_type == MacroOpClass.SYSTEM_B
         )
     
-    def set_consumer(self, consumer, *, is_b=False):
+    def set_consumer(self, consumer=None, *, key=None, is_b=False):
+        if key is not None:
+            if consumer is not None:
+                raise ValueError('Specify either consumer or key')
+            consumer = key
         if is_b:
             self.op_type = MacroOpClass.CONSUMER_B
         else:
             self.op_type = MacroOpClass.CONSUMER_A
-        self.op_value = struct.pack('>B', consumer.value)
+        self.op_value = struct.pack('>H', getattr(consumer, 'value', consumer))
     def get_consumer(self):
         if self.get_category() != 'consumer':
             raise ValueError()
         return dict(
-            key=struct.unpack('>B', self.op_value)[0],
+            key=struct.unpack('>H', self.op_value)[0],
             is_b=self.op_type == MacroOpClass.CONSUMER_B
         )
     

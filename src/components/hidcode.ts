@@ -175,6 +175,11 @@ export const hidKeyboardCode = {
 	0xE7: '右 Win',
 }
 
+// Keyboard usages 0–3 signal no event or an error. Keep them for decoding only.
+export const selectableKeys = Object.fromEntries(
+  Object.entries(hidKeyboardCode).filter(([code]) => Number(code) >= 4)
+)
+
 export const hidConsumerCode = {
   0x00:	'未分配',
   0x01:	'多媒体控制',
