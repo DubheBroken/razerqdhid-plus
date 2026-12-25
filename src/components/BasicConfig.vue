@@ -75,26 +75,26 @@ function dpiCopyXY() {
 </script>
 <template>
   <div class="form-control">
-    <h2>Scroll</h2>
+    <h2>滚轮</h2>
     <div class="grid grid-cols-2 place-items-baseline">
-      <span>Wheel mode</span>
+      <span>滚轮模式</span>
       <label class="label cursor-pointer space-x-4">
-        <span class="label-text">Tactile</span>
+        <span class="label-text">有段滚动</span>
         <input type="checkbox" class="toggle toggle-sm" v-model="scrollModeToggle"/>
-        <span class="label-text">Freespin</span>
+        <span class="label-text">自由滚动</span>
       </label>
-      <span>Acceleration</span>
+      <span>滚动加速</span>
       <label class="label cursor-pointer space-x-4">
         <input type="checkbox" class="toggle toggle-sm" v-model="scrollAcceleration"/>
       </label>
-      <span>Smart Reel</span>
+      <span>智能切换（Smart Reel）</span>
       <label class="label cursor-pointer space-x-4">
         <input type="checkbox" class="toggle toggle-sm" v-model="scrollSmartReel"/>
       </label>
     </div>
-    <h2>Polling rate</h2>
+    <h2>回报率</h2>
     <div class="flex flex-row gap-4">
-      <div>Report every <input type="number" min="1" max="255" class="input input-sm input-bordered w-16" v-model.lazy="pollingRateInput"/> ms</div>
+      <div>上报间隔 <input type="number" min="1" max="255" class="input input-sm input-bordered w-16" v-model.lazy="pollingRateInput"/> ms</div>
       <div class="flex-1">
         <input type="range" min="0" max="4" value="0" class="range" step="1" v-model.lazy="pollingRateRange" />
         <div class="input-label">
@@ -115,9 +115,9 @@ function dpiCopyXY() {
       <span><button class="btn btn-sm" @click="dpiCopyXY">Y=X</button></span>
     </div>
     <div class="my-2 flex gap-2 place-items-baseline">
-      <span class="flex-shrink-0">Stages: </span><input type="number" min="1" max="5" step="1" class="input input-sm input-bordered w-16" v-model.lazy="dpiStageCount"/>
-      <span class="flex-shrink-0">Active: </span><input type="number" min="1" max="5" step="1" class="input input-sm input-bordered w-16" v-model.lazy="dpiStages[1]"/>
-      <span class="flex-shrink-0">Current X:</span><input type="number" min="100" max="25600" step="100" class="input input-sm input-bordered rounded-none min-w-16" v-model.lazy.number="dpiXy[0]"/>
+      <span class="flex-shrink-0">档位数 </span><input type="number" min="1" max="5" step="1" class="input input-sm input-bordered w-16" v-model.lazy="dpiStageCount"/>
+      <span class="flex-shrink-0">当前档位 </span><input type="number" min="1" max="5" step="1" class="input input-sm input-bordered w-16" v-model.lazy="dpiStages[1]"/>
+      <span class="flex-shrink-0">当前 X</span><input type="number" min="100" max="25600" step="100" class="input input-sm input-bordered rounded-none min-w-16" v-model.lazy.number="dpiXy[0]"/>
       <span class="flex-shrink-0">Y:</span><input type="number" min="100" max="25600" step="100" class="input input-sm input-bordered rounded-none min-w-16" v-model.lazy.number="dpiXy[1]"/>
     </div>
   </div>

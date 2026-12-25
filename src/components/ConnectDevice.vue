@@ -72,7 +72,7 @@ async function requestDevice(){
   } catch (error) {
     const text = error instanceof Error ? error.message : String(error);
     connectError.value = text.includes('Could not connect to any device')
-      ? 'Connection failed: the browser did not expose the mouse control interface. On Windows, use the desktop app.\n\n' + text
+      ? '连接失败，浏览器未提供鼠标控制接口。Windows 用户请使用桌面版。\n\n' + text
       : text;
     console.error('Failed to connect to device:', error);
   } finally {
@@ -116,34 +116,34 @@ const isPythonReady = computed(() => {
 </script>
 <template>
   <div class="w-min-[30em] *:my-2">
-    <h1><img src="/snakemouse.svg" class="inline h-[1em]" />Razer Basilisk V3 Onboard Memory Tools</h1>
+    <h1><img src="/snakemouse.svg" class="inline h-[1em]" />雷蛇巴塞利斯蛇 V3 板载配置工具</h1>
     <div v-if="desktop" class="space-y-3">
       <p>Windows · USB HID　支持 Basilisk V3 / V3 Pro</p>
       <label class="flex gap-2 items-center"><input class="checkbox checkbox-sm" type="checkbox" v-model="writable" :disabled="connecting"/>允许本次连接写入鼠标配置</label>
       <p class="text-sm">{{ writable ? '连接时需再次确认，修改设置会自动写入。' : '默认只读，可查看配置，修改不会保存。' }}</p>
     </div>
     <template v-else>
-    <div>Browser must support WebHID to work, Click "Connect to mouse" and select device</div>
-    <div>Select Razer Basilisk V3 or (1532:0099)</div>
-    <div>V3 Pro is also supported (1532:00AA, 1532:00AB)</div>
-    <div><a href="https://developer.mozilla.org/en-US/docs/Web/API/WebHID_API#browser_compatibility" class="link">You browser</a> <span class="bg-success text-success-content" v-if="hasHid()">probably supports WebHID</span><span class="bg-error text-error-content" v-else>does not support WebHID</span></div>
+    <div>请使用支持 WebHID 的浏览器，点击「连接鼠标」后选择设备。</div>
+    <div>请选择 Razer Basilisk V3（1532:0099）</div>
+    <div>也支持 V3 Pro（1532:00AA、1532:00AB）</div>
+    <div><a href="https://developer.mozilla.org/en-US/docs/Web/API/WebHID_API#browser_compatibility" class="link">当前浏览器</a> <span class="bg-success text-success-content" v-if="hasHid()">可能支持 WebHID</span><span class="bg-error text-error-content" v-else>不支持 WebHID</span></div>
     <div class="text-sm opacity-70">Windows 上的 Chromium 153 及更高版本可能限制鼠标控制接口。若连接失败，请使用桌面版，或运行 <code>public/py</code> 中的 Python 脚本（需要 HIDAPI）。</div>
     </template>
     <button id="connect" class="btn btn-primary block w-96" @click="requestDevice" :class="{'btn-disabled': !isPythonReady || connecting}">
       <span v-if="connecting" class="loading loading-spinner loading-sm"></span>{{ connecting ? '正在连接…' : '连接鼠标' }}
     </button>
     <div v-if="connectError" class="alert alert-error block w-full max-h-64 overflow-auto whitespace-pre-wrap text-sm">{{ connectError }}</div>
-    <button class="btn block w-96" @click="noHardwareMode" :class="{'btn-disabled': !isPythonReady}">Use without actual mouse</button>
-    <div v-if="!isPythonReady"><span class="loading loading-spinner"></span><span>Loading python</span></div>
+    <button class="btn block w-96" @click="noHardwareMode" :class="{'btn-disabled': !isPythonReady}">离线使用（不连接鼠标）</button>
+    <div v-if="!isPythonReady"><span class="loading loading-spinner"></span><span>正在加载 Python…</span></div>
     <PythonRunner :py="runPython ?? (() => null)" />
     <details>
-      <summary class="opacity-30">Custom VID/PID</summary>
+      <summary class="opacity-30">自定义 VID/PID</summary>
       <div>
-        <div>Do not change this if you don't know what you are doing</div>
-        <div>It may damage your hardware if it's not a Basilisk V3</div>
+        <div>仅供高级用户使用，请先确认设备型号和接口。</div>
+        <div>向不兼容的设备发送命令可能损坏硬件。</div>
         <div>VID: <input type="text" class="input input-bordered input-sm" @change="(event) => customVid = parseInt(event.target?.value) ?? 0"/></div>
         <div>PID: <input type="text" class="input input-bordered input-sm" @change="(event) => customPid = parseInt(event.target?.value) ?? 0"/></div>
-        <button class="btn btn-sm btn-error" @click="setCustomVidPid">Set</button>
+        <button class="btn btn-sm btn-error" @click="setCustomVidPid">应用</button>
         <div>自定义路径 <input type="text" class="input input-bordered input-sm" @change="(event) => customPath = JSON.parse(event.target?.value)"/></div>
       </div>
     </details>

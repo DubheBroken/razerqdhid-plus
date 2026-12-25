@@ -43,16 +43,16 @@ list(a + b)
 <template>
   <div class="min-w-[30em] *:my-2">
     <table class="table"><tbody>
-      <tr><td colspan="2" class="subtitle">System</td></tr>
-      <tr><td>Serial</td><td>{{ serial }}</td></tr>
-      <tr><td>Firmware</td><td>{{ fwVersion }}</td></tr>
-      <tr><td>Flash</td><td>
-        <div>Total: {{ flashTotal / 256 }} ({{ filesize(flashTotal) }})</div>
-        <div>In use: {{ flashUsed / 256 }} ({{ filesize(flashUsed) }})</div>
-        <div>Available: {{ flashCanUse / 256 }} ({{ filesize(flashCanUse) }})</div>
-        <div>Recycled: {{ flashRecycled / 256 }} ({{ filesize(flashRecycled) }})</div>
+      <tr><td colspan="2" class="subtitle">系统信息</td></tr>
+      <tr><td>序列号</td><td>{{ serial }}</td></tr>
+      <tr><td>固件版本</td><td>{{ fwVersion }}</td></tr>
+      <tr><td>板载存储</td><td>
+        <div>总容量 {{ flashTotal / 256 }} ({{ filesize(flashTotal) }})</div>
+        <div>已使用 {{ flashUsed / 256 }} ({{ filesize(flashUsed) }})</div>
+        <div>可用 {{ flashCanUse / 256 }} ({{ filesize(flashCanUse) }})</div>
+        <div>已回收 {{ flashRecycled / 256 }} ({{ filesize(flashRecycled) }})</div>
       </td></tr>
-      <tr><td>Macro count</td><td>{{ macroCount }}</td></tr>
+      <tr><td>宏数量</td><td>{{ macroCount }}</td></tr>
     </tbody></table>
     <div class="flex items-center h-4">
       <div 
@@ -69,31 +69,31 @@ list(a + b)
       ></div>
     </div>
     <div class="flex justify-between items-center">
-      <span>{{ flashUsed / 256 }}<br>in use</span>
-      <span>{{ flashCanUse / 256 }}<br>can be used</span>
-      <span>{{ flashRecycled / 256 }}<br>recycled</span>
+      <span>{{ flashUsed / 256 }}<br>已使用</span>
+      <span>{{ flashCanUse / 256 }}<br>可用</span>
+      <span>{{ flashRecycled / 256 }}<br>已回收</span>
     </div>
     <button class="btn btn-sm min-w-24 btn-warning w-full"
       v-if="!confirmReset"
-      @click="confirmReset = true">Reset flash</button>
+      @click="confirmReset = true">重置板载存储</button>
     <button class="btn btn-sm min-w-24 btn-error w-full"
       v-if="confirmReset"
-      @click="resetFlash">Confirm</button>
+      @click="resetFlash">确认</button>
     <details>
-      <summary>Send raw report</summary>
+      <summary>发送原始 HID 报文</summary>
       <div class="grid gap-2 items-baseline" style="grid-template-columns: max-content auto;">
-        <span>Command</span>
+        <span>命令</span>
         <input type="text" class="input input-bordered input-sm w-32"
           :value="'0x' + sendCommand.toString(16).padStart(4, '0')"
           @change="(event) => sendCommand = parseInt(event.target?.value) || 0"
         />
-        <span>Argument</span>
+        <span>参数</span>
         <textarea class="textarea textarea-bordered w-full"
           :value="toHexString(sendArgument)"
           @change="(event) => sendArgument = fromHexString(event.target?.value)"
         ></textarea>
-        <button class="btn btn-sm w-full block col-span-2" @click="sendRawReport">Send</button>
-        <span>Response</span>
+        <button class="btn btn-sm w-full block col-span-2" @click="sendRawReport">发送</button>
+        <span>响应</span>
         <textarea class="textarea textarea-bordered w-full"
           :value="toHexString(sendResponse)"
           readonly

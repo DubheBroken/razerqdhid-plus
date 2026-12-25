@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { label } from "./labels";
 import { ref } from 'vue';
 import type { RunPython } from '../main';
 import { until } from '@vueuse/core';
@@ -67,38 +68,38 @@ async function importConfig() {
 </script>
 <template>
   <div class="form-control">
-    <h2>Profile</h2>
-    <div>Create and delete profiles:</div>
+    <h2>板载配置</h2>
+    <div>新建或删除板载配置</div>
     <div class="h-2"></div>
     <div class="grid grid-rows-2 grid-flow-col" v-if="hard">
       <template v-for="p in allProfileList">
         <span class="inline-flex justify-center items-center" :class="{'bg-info text-info-content': profileList.includes(p), 'opacity-40': !profileList.includes(p)}">
-          <span>{{ p }}</span>
+          <span>{{ label(p) }}</span>
         </span>
         <button class="btn btn-sm min-w-24 btn-success join-item"
           v-if="p != 'direct' && !profileList.includes(p)"
-          @click="newProfile(p)">New</button>
+          @click="newProfile(p)">新建</button>
         <button class="btn btn-sm min-w-24 btn-error join-item"
           v-else-if="p != 'direct' && profileList.includes(p) && confirmDelete[p]"
-          @click="deleteProfile(p)">Confirm</button>
+          @click="deleteProfile(p)">确认</button>
         <button class="btn btn-sm min-w-24 btn-warning join-item"
           v-else-if="p != 'direct' && profileList.includes(p)"
-          @click="confirmDelete[p] = true">Delete</button>
+          @click="confirmDelete[p] = true">删除</button>
         <button class="btn btn-sm min-w-24 btn-disabled join-item" v-else></button>
       </template>
     </div>
     <div class="h-2"></div>
-    <div>Export and import profile configs (YAML):</div>
+    <div>导入或导出配置（YAML）</div>
     <textarea
-      placeholder="Profile text data"
+      placeholder="配置内容（YAML）"
       class="textarea textarea-bordered textarea-sm w-full h-40 my-4"
       v-model="profileTextData"></textarea>
     <div class="flex flex-row w-full gap-4">
-      <button class="btn flex-1" @click="exportConfig">Export configs</button>
-      <button class="btn flex-1" @click="importConfig">Import configs</button>
+      <button class="btn flex-1" @click="exportConfig">导出配置</button>
+      <button class="btn flex-1" @click="importConfig">导入配置</button>
     </div>
-    <div class="max-w-xl">Importing and exporting operates on currently selected profile. That is the row below the title.</div>
-    <div class="max-w-xl">The config can be exported and imported to other profile, thus cloning an existing profile. It can also be saved or shared.</div>
-    <div class="max-w-xl">The config does not include macro and sensor data. These are stored separately.</div>
+    <div class="max-w-xl">导入和导出均针对标题下方当前选中的配置。</div>
+    <div class="max-w-xl">将导出的内容导入另一配置即可复制设置，也可以保存或分享这些内容。</div>
+    <div class="max-w-xl">宏和传感器数据单独存储，不包含在配置中。</div>
   </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { label } from "./labels";
 import { inject, ref, computed } from 'vue';
 import type { Ref } from 'vue';
 import MouseInfo from './MouseInfo.vue';
@@ -56,29 +57,29 @@ const enableAllConfigSections = ref(false);
 
 </script>
 <template>
-  <h1><img src="/snakemouse.svg" class="inline h-[1em]" />Razer Basilisk V3 Onboard Memory Tools</h1>
+  <h1><img src="/snakemouse.svg" class="inline h-[1em]" />雷蛇巴塞利斯蛇 V3 板载配置工具</h1>
   <div>
-    Profile:
+    当前配置
     <div class="join">
       <button class="btn btn-sm join-item"
         v-for="p in allProfileList"
         :class="{'btn-active': activeProfile === p}" :disabled="!hasProfile(p)"
-        @click="activeProfile = p">{{ p }}</button>
+        @click="activeProfile = p">{{ label(p) }}</button>
     </div>
     <span class="loading loading-spinner loading-sm" v-if="!isConfigAllIdle"></span>
   </div>
   <main class="flex flex-row">
     <div class="join join-vertical">
-      <button class="btn join-item" :class="{'btn-active': activeTab === 'basic'}" @click="activeTab = 'basic'; refreshKey++; ">Basic</button>
-      <button class="btn join-item" :class="{'btn-active': activeTab === 'button'}" @click="activeTab = 'button'; refreshKey++; ">Button</button>
-      <button class="btn join-item" :class="{'btn-active': activeTab === 'led'}" @click="activeTab = 'led'; refreshKey++; ">LED</button>
-      <button class="btn join-item" :class="{'btn-active': activeTab === 'profile'}" @click="activeTab = 'profile'; refreshKey++; ">Profile</button>
-      <button class="btn join-item" :class="{'btn-active': activeTab === 'macro'}" @click="activeTab = 'macro'; refreshKey++; ">Macro</button>
-      <button class="btn join-item" :class="{'btn-active': activeTab === 'sensor'}" @click="activeTab = 'sensor'; refreshKey++; ">Sensor</button>
-      <button class="btn join-item" :class="{'btn-active': activeTab === 'info'}" @click="activeTab = 'info'; refreshKey++; ">Info</button>
+      <button data-tab="basic" class="btn join-item" :class="{'btn-active': activeTab === 'basic'}" @click="activeTab = 'basic'; refreshKey++; ">基础设置</button>
+      <button data-tab="button" class="btn join-item" :class="{'btn-active': activeTab === 'button'}" @click="activeTab = 'button'; refreshKey++; ">按键</button>
+      <button data-tab="led" class="btn join-item" :class="{'btn-active': activeTab === 'led'}" @click="activeTab = 'led'; refreshKey++; ">灯光</button>
+      <button data-tab="profile" class="btn join-item" :class="{'btn-active': activeTab === 'profile'}" @click="activeTab = 'profile'; refreshKey++; ">板载配置</button>
+      <button data-tab="macro" class="btn join-item" :class="{'btn-active': activeTab === 'macro'}" @click="activeTab = 'macro'; refreshKey++; ">宏</button>
+      <button data-tab="sensor" class="btn join-item" :class="{'btn-active': activeTab === 'sensor'}" @click="activeTab = 'sensor'; refreshKey++; ">传感器</button>
+      <button data-tab="info" class="btn join-item" :class="{'btn-active': activeTab === 'info'}" @click="activeTab = 'info'; refreshKey++; ">设备信息</button>
     </div>
     <div class="w-md p-2">
-      <div v-if="!runPython">Python is not loaded</div>
+      <div v-if="!runPython">Python 尚未加载</div>
       <div v-else>
         <Suspense>
           <div>
@@ -97,7 +98,7 @@ const enableAllConfigSections = ref(false);
               :key="refreshKey" :py="runPython" :active-profile="activeProfile" :hard="hard"/>
             <MouseInfo v-if="activeTab === 'info' && hard"
               :key="refreshKey" :py="runPython"/>
-            <div v-if="activeTab === 'info' && !hard">No hardware connected</div>
+            <div v-if="activeTab === 'info' && !hard">未连接鼠标</div>
             <PythonRunner v-if="activeTab === 'info'" :py="runPython" />
             <!-- v-show is used to load available profiles when initially loaded -->
             <ProfileConfig v-show="activeTab === 'profile'"
@@ -106,7 +107,7 @@ const enableAllConfigSections = ref(false);
               v-model:profile-config-data="profileConfigData" v-model:enable-all-config-sections="enableAllConfigSections"/>
           </div>
           <template #fallback>
-            <div>Loading...</div>
+            <div>正在加载…</div>
           </template>
         </Suspense>
       </div>

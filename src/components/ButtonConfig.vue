@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { label } from "./labels";
 import { computed, ref } from 'vue';
 
 import { RunPython } from '../main';
@@ -204,42 +205,42 @@ function parseIntDefault(s: string, defaultValue: number) {
 </script>
 <template>
   <div class="form-control">
-    <h2>Button</h2>
+    <h2>按键</h2>
     <div class="flex flex-row items-baseline">
       <div class="grid grid-cols-4">
         <button class="btn text-xs flex flex-col"
           :class="{'btn-active': selectedButton === b, 'btn-warning': selectedHypershift}"
           v-for="b in buttonsLayout"
           @click="selectedButton = b">
-          <span>{{ b }}</span>
-          <span class="opacity-40">{{ buttonFunctionMap[b + (selectedHypershift ? '_hypershift' : '')].value[0] }}</span>
+          <span>{{ label(b) }}</span>
+          <span class="opacity-40">{{ label(buttonFunctionMap[b + (selectedHypershift ? '_hypershift' : '')].value[0]) }}</span>
         </button>
       </div>
     </div>
     <div class="flex flex-row gap-4 place-items-center">
-      <span>When Hypershift on</span>
+      <span>编辑 Hypershift 组合键</span>
       <label class="label cursor-pointer space-x-4">
         <input type="checkbox" class="toggle toggle-sm" v-model="selectedHypershift"/>
       </label>
     </div>
-    <div>Each button can be assigned a function when Hypershift is off, another function when Hypershift is on.</div>
-    <div>Assign a button to "hypershift_toggle" to let it switch Hypershift status.</div>
-    <h2>Function</h2>
+    <div>每个按键可分别设置常规功能和 Hypershift 功能。</div>
+    <div>先将一个按键设为「Hypershift 键」，按住它即可使用第二套按键功能。</div>
+    <h2>按键功能</h2>
     <div class="grid grid-cols-4 items-baseline mb-4">
       <button class="btn btn-sm"
         v-for="b in functionCategoryList"
         :class="{'btn-active': selectedButtonFunction[0] === b}"
         @click="resetFunctionCategory(b)"
-        >{{ b }}</button>
+        >{{ label(b) }}</button>
     </div>
     <div v-if="selectedButtonFunction[0] == 'disabled'">
-      <span>Disabled</span>
+      <span>禁用</span>
     </div>
     <div v-else-if="selectedButtonFunction[0] == 'mouse'">
       <div class="flex flex-row gap-4 place-items-center">
-        <span>Mouse button function</span>
+        <span>鼠标操作</span>
         <select class="select select-bordered w-full max-w-xs" v-model="selectedButtonFunction[1].fn">
-          <option v-for="fn in fnMouse" :value="fn">{{ fn }}</option>
+          <option v-for="fn in fnMouse" :value="fn">{{ label(fn) }}</option>
         </select>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -247,7 +248,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].turbo == null && !selectedButtonFunction[1].double_click"
             @change="selectedButtonFunction[1].turbo = null; selectedButtonFunction[1].double_click = false;" />
-          <span>Single Click</span>
+          <span>单击</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -255,7 +256,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].double_click"
             @change="selectedButtonFunction[1].turbo = null; selectedButtonFunction[1].double_click = true;" />
-          <span>Double Click</span>
+          <span>双击</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -263,9 +264,9 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].turbo != null"
             @change="selectedButtonFunction[1].turbo = 200; selectedButtonFunction[1].double_click = false;" />
-          <span>Turbo</span>
+          <span>连发</span>
         </label>
-        <span>Trigger every</span>
+        <span>触发间隔</span>
         <input type="number" min="1" max="65535" class="input input-sm input-bordered w-24"
           :disabled="selectedButtonFunction[1].turbo == null"
           :value="selectedButtonFunction[1].turbo ?? 0"
@@ -275,12 +276,12 @@ function parseIntDefault(s: string, defaultValue: number) {
           isFinite(1000 / selectedButtonFunction[1].turbo)
           ? (1000 / selectedButtonFunction[1].turbo).toFixed(1)
           : '-'
-        }} times / s)</span>
+        }} 次/秒)</span>
       </div>
     </div>
     <div v-else-if="selectedButtonFunction[0] == 'keyboard'">
       <div class="flex flex-row gap-4 place-items-center">
-        <span>Key: </span>
+        <span>按键 </span>
         <input type="number" min="0" max="255" class="input input-sm input-bordered w-24"
           :value="selectedButtonFunction[1].key ?? 0"
           @change="(event) => {selectedButtonFunction[1].key = parseIntDefault(event.target?.value, 0x04)}"/>
@@ -288,13 +289,13 @@ function parseIntDefault(s: string, defaultValue: number) {
           <option v-for="[code, name] in Object.entries(hidKeyboardCode)" :value="parseInt(code)">{{ code }} {{ name }}</option>
         </select>
       </div>
-      <span>Modifiers: </span>
+      <span>修饰键 </span>
       <div class="grid grid-cols-4 gap-2 place-items-center">
         <label class="label cursor-pointer space-x-4" v-for="m in fnKeyboardModifier">
           <input type="checkbox" class="checkbox checkbox-sm"
             :checked="selectedButtonFunction[1].modifier.includes(m)"
             @change="toggleKeyboardModifier(m)" />
-          <span>{{ m }}</span>
+          <span>{{ label(m) }}</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -302,9 +303,9 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="checkbox" class="checkbox checkbox-sm"
             :checked="selectedButtonFunction[1].turbo != null"
             @change="(event) => selectedButtonFunction[1].turbo = event.target?.checked ? 200 : null" />
-          <span>Turbo</span>
+          <span>连发</span>
         </label>
-        <span>Trigger every</span>
+        <span>触发间隔</span>
         <input type="number" min="1" max="65535" class="input input-sm input-bordered w-24"
           :disabled="selectedButtonFunction[1].turbo == null"
           :value="selectedButtonFunction[1].turbo ?? 0"
@@ -314,14 +315,14 @@ function parseIntDefault(s: string, defaultValue: number) {
           isFinite(1000 / selectedButtonFunction[1].turbo)
           ? (1000 / selectedButtonFunction[1].turbo).toFixed(1)
           : '-'
-        }} times / s)</span>
+        }} 次/秒)</span>
       </div>
     </div>
     <div v-else-if="selectedButtonFunction[0] == 'macro'">
-      <div>For macro to work, the Macro ID muse be present. You can assign and edit macros in the "Macro" menu.</div>
+      <div>请填写已有的宏 ID。可在「宏」页面创建或编辑宏。</div>
       <div class="h-2"></div>
       <div class="flex flex-row gap-4 place-items-center">
-        <span>Macro ID</span>
+        <span>宏 ID</span>
         <input class="input input-sm input-bordered"
           :value="'0x' + (selectedButtonFunction[1].macro_id ?? 0).toString(16).padStart(4, '0')"
           @change="(event) => selectedButtonFunction[1].macro_id = parseIntDefault(event.target?.value, 0)"/>
@@ -331,19 +332,19 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].mode === 'macro_fixed'"
             @change="selectedButtonFunction[1].mode = 'macro_fixed'" />
-          <span>Repeat for</span>
+          <span>重复</span>
         </label>
         <input class="input input-sm input-bordered w-20"
           :value="selectedButtonFunction[1].times.toString()"
           @change="(event) => selectedButtonFunction[1].times = parseIntDefault(event.target?.value, 1)"/>
-          <span>times</span>
+          <span>次</span>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
         <label class="label cursor-pointer space-x-4">
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].mode === 'macro_hold'"
             @change="selectedButtonFunction[1].mode = 'macro_hold'" />
-          <span>Hold</span>
+          <span>按住时重复</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -351,7 +352,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].mode === 'macro_toggle'"
             @change="selectedButtonFunction[1].mode = 'macro_toggle'" />
-          <span>Toggle</span>
+          <span>按一下开始，再按一下停止</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -359,7 +360,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].mode === 'macro_sequence'"
             @change="selectedButtonFunction[1].mode = 'macro_sequence'" />
-          <span>Sequence</span>
+          <span>按顺序执行</span>
         </label>
       </div>
     </div>
@@ -369,7 +370,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].fn === 'next'"
             @change="selectedButtonFunction[1].fn = 'next'" />
-          <span>Next</span>
+          <span>下一个</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -377,7 +378,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].fn === 'prev'"
             @change="selectedButtonFunction[1].fn = 'prev'" />
-          <span>Previous</span>
+          <span>上一个</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -385,7 +386,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].fn === 'next_loop'"
             @change="selectedButtonFunction[1].fn = 'next_loop'" />
-          <span>Next (Loop)</span>
+          <span>下一个（循环）</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -393,7 +394,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].fn === 'prev_loop'"
             @change="selectedButtonFunction[1].fn = 'prev_loop'" />
-          <span>Previous (Loop)</span>
+          <span>上一个（循环）</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -401,7 +402,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].fn === 'fixed'"
             @change="selectedButtonFunction[1].fn = 'fixed'; selectedButtonFunction[1].stage = selectedButtonFunction[1].stage ?? 1" />
-          <span>Set dpi to stage </span>
+          <span>切换到 DPI 档位 </span>
         </label>
         <input type="number" min="1" max="5" step="1" class="input input-sm input-bordered w-20"
           :disabled="selectedButtonFunction[1].fn !== 'fixed'"
@@ -413,7 +414,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].fn === 'aim'"
             @change="selectedButtonFunction[1].fn = 'aim'; selectedButtonFunction[1].dpi = selectedButtonFunction[1].dpi ?? [800, 800]" />
-          <span>Set dpi to </span>
+          <span>指定 DPI </span>
         </label>
         <span>X:</span>
         <input type="number" min="100" max="25600" step="100" class="input input-sm input-bordered w-20"
@@ -433,7 +434,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].fn === 'next'"
             @change="selectedButtonFunction[1].fn = 'next'" />
-          <span>Next</span>
+          <span>下一个</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -441,7 +442,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].fn === 'prev'"
             @change="selectedButtonFunction[1].fn = 'prev'" />
-          <span>Previous</span>
+          <span>上一个</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -449,7 +450,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].fn === 'next_loop'"
             @change="selectedButtonFunction[1].fn = 'next_loop'" />
-          <span>Next (Loop)</span>
+          <span>下一个（循环）</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -457,7 +458,7 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].fn === 'prev_loop'"
             @change="selectedButtonFunction[1].fn = 'prev_loop'" />
-          <span>Previous (Loop)</span>
+          <span>上一个（循环）</span>
         </label>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
@@ -465,12 +466,12 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="radio" class="radio radio-sm"
             :checked="selectedButtonFunction[1].fn === 'fixed'"
             @change="selectedButtonFunction[1].fn = 'fixed'; selectedButtonFunction[1].profile = selectedButtonFunction[1].profile ?? 'white'" />
-          <span>Switch to profile </span>
+          <span>切换到配置 </span>
         </label>
         <select class="select select-bordered w-full max-w-xs"
           :disabled="selectedButtonFunction[1].fn !== 'fixed'"
           v-model="selectedButtonFunction[1].profile">
-          <option v-for="profile in ['white', 'red', 'green', 'blue', 'cyan']" :value="profile">{{ profile }}</option>
+          <option v-for="profile in ['white', 'red', 'green', 'blue', 'cyan']" :value="profile">{{ label(profile) }}</option>
         </select>
       </div>
     </div>
@@ -480,13 +481,13 @@ function parseIntDefault(s: string, defaultValue: number) {
           <input type="checkbox" class="checkbox checkbox-sm"
             :checked="selectedButtonFunction[1].fn.includes(m)"
             @change="toggleSystemFn(m)" />
-          <span>{{ m }}</span>
+          <span>{{ label(m) }}</span>
         </label>
       </div>
     </div>
     <div v-else-if="selectedButtonFunction[0] == 'consumer'">
       <div class="flex flex-row gap-4 place-items-center">
-        <span>Function: </span>
+        <span>功能 </span>
         <input type="number" min="0" max="65535" class="input input-sm input-bordered w-24"
           :value="selectedButtonFunction[1].fn ?? 0"
           @change="(event) => {selectedButtonFunction[1].fn = parseIntDefault(event.target?.value, 0xb0)}"/>
@@ -496,21 +497,21 @@ function parseIntDefault(s: string, defaultValue: number) {
       </div>
     </div>
     <div v-else-if="selectedButtonFunction[0] == 'hypershift_toggle'">
-      Holding this button enables hypershift
+      按住此键启用 Hypershift。
     </div>
     <div v-else-if="selectedButtonFunction[0] == 'scroll_mode_toggle'">
-      Pushing this button changes wheel mode
+      按下此键切换滚轮模式。
     </div>
     <div v-else-if="selectedButtonFunction[0] == 'custom'">
-      Here you can set custom values. It is mostly useless.
+      此处可填写自定义功能值，通常无需修改。
       <div class="flex flex-row gap-4 place-items-center">
-        <span>class: </span>
+        <span>类别 </span>
         <input type="number" min="0" max="255" class="input input-sm input-bordered w-24"
           :value="selectedButtonFunction[1].fn_class ?? 0"
           @change="(event) => {selectedButtonFunction[1].fn_class = parseIntDefault(event.target?.value, 0)}"/>
       </div>
       <div class="flex flex-row gap-4 place-items-center">
-        <span>value: </span>
+        <span>数值 </span>
         <input type="text" class="input input-sm input-bordered"
           :value="toHexString(selectedButtonFunction[1].fn_value)"
           @change="(event) => {selectedButtonFunction[1].fn_value = fromHexString(event.target?.value)}"/>

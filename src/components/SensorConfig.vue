@@ -82,10 +82,10 @@ function setParams() {
 </script>
 <template>
   <div class="min-w-[30em] flex flex-col gap-2" @keydown.s="stopCalibration">
-    <h2>Sensor config</h2>
-    <div>Please see reverse-engineer documentation for details.</div>
+    <h2>传感器设置</h2>
+    <div>详细参数请参阅项目的逆向分析文档。</div>
     <div class="grid gap-4 w-full place-items-center" style="grid-template-columns: repeat(4, max-content);" v-if="hard">
-      <span>Smart</span>
+      <span>智能追踪</span>
       <label class="label cursor-pointer space-x-4">
         <input type="radio" class="radio radio-sm" v-model="liftMode" value="sym_1"/>
         <span>1</span>
@@ -98,7 +98,7 @@ function setParams() {
         <input type="radio" class="radio radio-sm" v-model="liftMode" value="sym_3"/>
         <span>3</span>
       </label>
-      <span>Smart Asym</span>
+      <span>智能追踪（非对称）</span>
       <label class="label cursor-pointer space-x-4">
         <input type="radio" class="radio radio-sm" v-model="liftMode" value="asym_12"/>
         <span>1-2</span>
@@ -111,47 +111,47 @@ function setParams() {
         <input type="radio" class="radio radio-sm" v-model="liftMode" value="asym_23"/>
         <span>2-3</span>
       </label>
-      <span>Calib</span>
+      <span>校准</span>
       <label class="label cursor-pointer space-x-4">
         <input type="radio" class="radio radio-sm" v-model="liftMode" value="config1"/>
-        <span>Razer</span>
+        <span>雷蛇预设</span>
       </label>
       <label class="label cursor-pointer space-x-4">
         <input type="radio" class="radio radio-sm" v-model="liftMode" value="calib1"/>
-        <span>Self</span>
+        <span>自行校准</span>
       </label>
       <label class="label cursor-pointer space-x-4">
       </label>
-      <span>Calib Asym</span>
+      <span>非对称校准</span>
       <label class="label cursor-pointer space-x-4">
         <input type="radio" class="radio radio-sm" v-model="liftMode" value="config2"/>
-        <span>Razer</span>
+        <span>雷蛇预设</span>
       </label>
       <label class="label cursor-pointer space-x-4">
         <input type="radio" class="radio radio-sm" v-model="liftMode" value="calib2"/>
-        <span>Self</span>
+        <span>自行校准</span>
       </label>
       <label class="label cursor-pointer space-x-4">
       </label>
     </div>
     <div v-if="hard">
-      <button class="btn btn-primary" @click="startCalibration">Start calibration</button>
-      <button class="btn btn-error" @click="stopCalibration">Stop</button>
+      <button class="btn btn-primary" @click="startCalibration">开始校准</button>
+      <button class="btn btn-error" @click="stopCalibration">停止</button>
     </div>
     <div v-if="hard">
-      Alternatively, press "S" to stop
+      也可按 S 键停止
     </div>
-    <span>Retrieved calib data</span>
+    <span>读取到的校准数据</span>
     <div class="flex flex-row gap-2 items-baseline">
       <input class="input input-bordered input-sm"
         :value="JSON.stringify(retrCalib)"
         @change="(event) => retrCalib = JSON.parse(event.target?.value)"/>
-      <button class="btn " v-if="hard" @click="py('list(device.get_sensor_lift_config())').then((r) => {retrCalib = r;})">From Calib</button>
-      <button class="btn " @click="retrCalib = [0x30, 0x0d, 0x20, 0x02]">Razer</button>
+      <button class="btn " v-if="hard" @click="py('list(device.get_sensor_lift_config())').then((r) => {retrCalib = r;})">使用校准数据</button>
+      <button class="btn " @click="retrCalib = [0x30, 0x0d, 0x20, 0x02]">雷蛇预设</button>
       </div>
-    <div>Calculate parameter with</div>
+    <div>计算参数所用数据</div>
     <div class="grid gap-4 w-full" style="grid-template-columns: max-content 1fr max-content;">
-      <div>Lift</div>
+      <div>抬升距离</div>
       <div class="flex flex-col gap-1">
         <input type="range" min="1" max="10" value="4" class="range" step="1" v-model.lazy.number="lift" />
         <div class="input-label">
@@ -159,26 +159,26 @@ function setParams() {
         </div>
       </div>
       <div></div>
-      <div>Land</div>
+      <div>落地距离</div>
       <div class="flex flex-col gap-1">
         <input type="range" min="1" max="10" value="4" class="range" :class="{'input-disabled': !asym}" step="1" v-model.lazy.number="land" :disabled="!asym" />
         <div class="input-label">
           <span v-for="x in [...Array(11).keys()].slice(1)">{{ x }}</span>
         </div>
       </div>
-      <label class="flex flex-row gap-1"><input type="checkbox" class="checkbox" v-model="asym"/><span>asym</span></label>
+      <label class="flex flex-row gap-1"><input type="checkbox" class="checkbox" v-model="asym"/><span>非对称</span></label>
     </div>
     <div class="grid gap-2 items-baseline" style="grid-template-columns: max-content 1fr;">
-      <span>Param A</span>
+      <span>参数 A</span>
       <input class="input input-bordered input-sm"
         :value="JSON.stringify(paramA)"
         @change="(event) => paramA = JSON.parse(event.target?.value)"/>
-      <span>Param B</span>
+      <span>参数 B</span>
       <input class="input input-bordered input-sm"
         :value="JSON.stringify(paramB)"
         @change="(event) => paramB = JSON.parse(event.target?.value)"/>
     </div>
-    <button class="btn" @click="setParams" v-if="hard">Set params</button>
+    <button class="btn" @click="setParams" v-if="hard">应用参数</button>
 
   </div>
 </template>

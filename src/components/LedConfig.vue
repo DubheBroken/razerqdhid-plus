@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { label } from "./labels";
 import { ref, computed, watch } from 'vue';
 
 import { RunPython } from '../main';
@@ -72,26 +73,26 @@ function applyToAll() {
 </script>
 <template>
   <div class="min-w-[30em] flex flex-col gap-2">
-    <h2>LED</h2>
+    <h2>灯光</h2>
     <div class="flex flex-row">
       <button class="btn flex flex-col"
         :class="{'btn-active': selectedRegion === b}"
         v-for="b in ledRegions"
         @click="selectedRegion = b">
-        <span>{{ b }}</span>
+        <span>{{ label(b) }}</span>
       </button>
     </div>
     <label class="flex flex-row gap-4 content-baseline">
       <input type="radio" class="radio"
         :checked="selectedRegionEffect[0] === 'off' || selectedRegionEffect[0] === 'disabled'"
         @change="selectedRegionEffect[0] = 'disabled'"/>
-      <span>Disabled</span>
+      <span>禁用</span>
     </label>
     <label class="flex flex-row gap-4 content-baseline">
       <input type="radio" class="radio"
         :checked="selectedRegionEffect[0] === 'static'"
         @change="selectedRegionEffect = ['static', 0, 0, [[255, 255, 255]]]"/>
-      <span>Static</span>
+      <span>常亮</span>
       <input type="color" :disabled="selectedRegionEffect[0] !== 'static'"
        :value="'#' + (selectedRegionEffect[3]?.[0]?.map((x: number) => x.toString(16).padStart(2, '0')).join('') || '000000')"
        @change="(event) => selectedRegionEffect[3][0] = [...Array.from({ length: 3 }, (_, i) => parseInt(event.target?.value.slice(1).slice(i * 2, i * 2 + 2), 16))]"/>
@@ -100,28 +101,28 @@ function applyToAll() {
       <input type="radio" class="radio"
         :checked="selectedRegionEffect[0] === 'spectrum'"
         @change="selectedRegionEffect = ['spectrum', 1, 180, []]"/>
-      <span>Spectrum</span>
+      <span>光谱循环</span>
     </label>
     <label class="flex flex-row gap-4 content-baseline">
       <input type="radio" class="radio"
         :checked="selectedRegionEffect[0] === 'wave' && selectedRegionEffect[1] === 0"
         @change="selectedRegionEffect = ['wave', 0, 180, []]"/>
-      <span>Wave (Static)</span>
+      <span>波浪（静止）</span>
     </label>
     <label class="flex flex-row gap-4 content-baseline">
       <input type="radio" class="radio"
         :checked="selectedRegionEffect[0] === 'wave' && selectedRegionEffect[1] === 1"
         @change="selectedRegionEffect = ['wave', 1, 180, []]"/>
-      <span>Wave (Clockwise)</span>
+      <span>波浪（顺时针）</span>
     </label>
     <label class="flex flex-row gap-4 content-baseline">
       <input type="radio" class="radio"
         :checked="selectedRegionEffect[0] === 'wave' && selectedRegionEffect[1] === 2"
         @change="selectedRegionEffect = ['wave', 2, 180, []]"/>
-      <span>Wave (Counter-clockwise)</span>
+      <span>波浪（逆时针）</span>
     </label>
     <div class="flex flex-row gap-4 items-center">
-      <span>Speed</span>
+      <span>速度</span>
       <input type="number" min="0" max="255" step="1" class="input input-sm input-bordered"
         :value="selectedRegionEffect[2]"
         @change="(event) => selectedRegionEffect[2] = parseInt(event.target?.value) || 0"
@@ -134,7 +135,7 @@ function applyToAll() {
       </div>
     </div>
     <div class="flex flex-row gap-4 items-center">
-      <span>Brightness</span>
+      <span>亮度</span>
       <input type="number" min="0" max="255" step="1" class="input input-sm input-bordered"
         :value="selectedRegionBrightness"
         @change="(event) => selectedRegionBrightness = parseInt(event.target?.value) || 0"/>
@@ -144,6 +145,6 @@ function applyToAll() {
           @change="(event) => selectedRegionBrightness = event.target?.value"/>
       </div>
     </div>
-    <button class="btn" @click="applyToAll()">Apply to all regions</button>
+    <button class="btn" @click="applyToAll()">应用到所有灯区</button>
   </div>
 </template>

@@ -139,63 +139,59 @@ async function importMacros() {
 </script>
 <template>
   <div class="min-w-[30em]">
-    <h2>Edit individual macros</h2>
+    <h2>编辑单个宏</h2>
     <label class="flex flex-row gap-4 items-baseline">
-      <span class="flex-shrink-0">Select existing</span>
+      <span class="flex-shrink-0">选择已有宏</span>
       <select class="select select-bordered w-full max-w-xs" v-model="selectedMacroId">
-        <option :value="null">(none)</option>
+        <option :value="null">（无）</option>
         <option v-for="macroId in macroList" :value="macroId">{{ '0x' + macroId.toString(16).padStart(4, '0') }}</option>
       </select>
-      <button class="btn btn-primary" @click="tryLoad">Load</button>
-      <button class="btn btn-error" @click="tryDelete">Delete</button>
+      <button class="btn btn-primary" @click="tryLoad">读取</button>
+      <button class="btn btn-error" @click="tryDelete">删除</button>
     </label>
     <textarea
-      placeholder="Macro content"
+      placeholder="宏内容（YAML）"
       class="textarea textarea-bordered textarea-sm w-full h-40 my-4"
       v-model="macroContentInput"></textarea>
     <div class="flex flex-row gap-4 place-items-center">
-      <button class="btn btn-primary" @click="trySave">Save as id</button>
+      <button class="btn btn-primary" @click="trySave">保存为指定 ID</button>
       <input type="text" class="input input-bordered"
-        placeholder="0~65535 or 4 hex digits"
+        placeholder="0～65535 或 4 位十六进制数"
         :value="saveTargetMacroId !== null ? '0x' + saveTargetMacroId.toString(16).padStart(4, '0') : ''"
         @change="(event) => saveTargetMacroId = parseIntDefault(event.target?.value, null)" />
     </div>
-    <h2>Export or import all</h2>
+    <h2>导入或导出全部宏</h2>
     <textarea
-      placeholder="All Macros"
+      placeholder="全部宏"
       class="textarea textarea-bordered textarea-sm w-full h-40 my-4"
       v-model="allMacros"></textarea>
     <div class="flex flex-row w-full gap-4">
-      <button class="btn flex-1" @click="exportMacros">Export</button>
-      <button class="btn flex-1" @click="importMacros">Import</button>
+      <button class="btn flex-1" @click="exportMacros">导出</button>
+      <button class="btn flex-1" @click="importMacros">导入</button>
     </div>
     <div class="w-[30em]">
-      A macro consists of multiple operations. It's represented with a YAML list in above textarea.
-      Each list item is a 2-tuple with a type and a parameter object.
-      Some possible values are listed below:
+      宏由多步操作组成。在上方输入 YAML 列表，每一项包含操作类型和参数对象。可用操作如下。
       <ol class="list-disc">
         <li>
-          [ mouse_button , { button: LEFT } ]: mouse button press.
-          button can be NONE, LEFT, RIGHT, MIDDLE, BACKWARD, FORWARD and can be combined with "|".
-          a single operation represents a change of state. If one click is needed, you can use: mouse_button, delay, mouse_button with NONE.
+          [ mouse_button , { button: LEFT } ]: 设置鼠标按键状态。button 可选 NONE、LEFT、RIGHT、MIDDLE、BACKWARD、FORWARD，多个按键用「|」组合。模拟单击时先按下，再用 delay 延时，最后用 NONE 松开。
         </li>
         <li>
-          [ delay, { value: 100 }]: delay in the unit of milliseconds
+          [ delay, { value: 100 }]: 延迟，单位为毫秒
         </li>
         <li>
-          [ mouse_wheel, { value: 1 }]: rotate mouse wheel for x steps
+          [ mouse_wheel, { value: 1 }]: 滚动滚轮，value 表示滚动格数
         </li>
         <li>
-          [ keyboard, { key: 4, is_up: True }]: keyboard key press. is_up represents key up or key down. key code is HID code.
+          [ keyboard, { key: 4, is_up: True }]: 键盘操作。key 是 HID 键码，is_up 为 True 表示松开，False 表示按下。
         </li>
         <li>
-          [ system, { key: 0, is_b: false }]: See reverse-engineering documentation for details
+          [ system, { key: 0, is_b: false }]: 系统操作，详见逆向分析文档。
         </li>
         <li>
-          [ consumer, { key: 0, is_b: false }]: HID consumer control code. is_b does not affect the function.
+          [ consumer, { key: 0, is_b: false }]: HID 多媒体控制码。is_b 不影响功能。
         </li>
       </ol>
-      Here is an example:
+      示例
       <br />
       <br />
       <code><pre>

@@ -20,7 +20,7 @@ const hard = ref(false);
 const showConsole = ref(false);
 const logConsole = ref<InstanceType<typeof LogConsole> | null>(null);
 
-const logs = ref<[Date, string][]>([[new Date(), 'Here be logs']]);
+const logs = ref<[Date, string][]>([[new Date(), '运行日志']]);
 function addLog(text: string) {
   logs.value.push([new Date(), text]);
 }
@@ -74,7 +74,7 @@ window.addEventListener("unhandledrejection", (event) => {
   <div class="h-96"></div>
   <footer>
     <div class="flex flex-row gap-2 items-baseline">
-      <button class="btn btn-sm" @click="showConsole = !showConsole; if(logConsole) {logConsole.scrollToBottom()}">Console</button>
+      <button class="btn btn-sm" @click="showConsole = !showConsole; if(logConsole) {logConsole.scrollToBottom()}">控制台</button>
       <LogGlance :messages="logs"></LogGlance>
     </div>
     <LogConsole v-show="showConsole" ref="logConsole" :messages="logs" />

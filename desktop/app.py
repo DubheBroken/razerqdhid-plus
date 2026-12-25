@@ -127,15 +127,15 @@ def smoke(mouse):
             if js("!!document.querySelector('main')"):
                 break
             time.sleep(.5)
-        for tab in ['Basic', 'Button', 'LED', 'Profile', 'Macro', 'Sensor', 'Info']:
-            js(f"Array.from(document.querySelectorAll('main button')).find(b=>b.innerText.trim()==='{tab}').click();undefined")
+        for tab in ['basic', 'button', 'led', 'profile', 'macro', 'sensor', 'info']:
+            js(f"document.querySelector('main [data-tab={tab}]').click();undefined")
             time.sleep(2)
             print(tab, sorted(map(hex, mouse._seen)), flush=True)
         print('blocked', mouse._blocked, 'tables', js("document.querySelectorAll('main table').length"))
         print('errors', js("window.desktopErrors || []"))
         expected = {0x82, 0x81, 0x485, 0x486, 0x28c, 0xf82, 0x581, 0x68b, 0xb8b, 0x68e}
         mouse._passed = (expected <= mouse._seen <= READS and not mouse._blocked
-                         and js("!window.desktopErrors && !!document.querySelector('main table') && document.querySelector('main table tr:nth-child(2) td:nth-child(2)').innerText.length > 0"))
+                         and js("document.body.innerText.includes('固件版本') && !window.desktopErrors && !!document.querySelector('main table') && document.querySelector('main table tr:nth-child(2) td:nth-child(2)').innerText.length > 0"))
         if not mouse._seen:
             print(js("document.body.innerText.slice(0,450)"))
     finally:
@@ -153,7 +153,7 @@ def main():
         url = f'http://127.0.0.1:{server.server_port}/razerqdhid/index.html'
         mouse = Mouse(url)
         webview.settings['ALLOW_DOWNLOADS'] = True
-        mouse._window = webview.create_window('RazerQDHID · Basilisk V3', url,
+        mouse._window = webview.create_window('RazerQDHID · 巴塞利斯蛇 V3', url,
             js_api=mouse, width=1180, height=820, min_size=(820, 580), hidden=TEST)
         try:
             webview.start(smoke if TEST else None, mouse if TEST else None, gui='edgechromium')
