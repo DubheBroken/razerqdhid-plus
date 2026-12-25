@@ -47,13 +47,70 @@ Download [libusb/hidapi](https://github.com/libusb/hidapi) and put it in a place
 
 ### 网页应用 / Web app
 
-直接访问 GitHub 简介下方的网址即可使用，需要[浏览器支持 WebHID API](https://developer.mozilla.org/en-US/docs/Web/API/WebHID_API#browser_compatibility)。如果要开发本项目的话，首先 `git clone` 本仓库到本地，在项目根目录下使用 Node.js `npm install` 以后，需要在项目中添加 pyodide 库，可以通过执行 `mkdir -p ./public/pyodide && wget -O - https://github.com/pyodide/pyodide/releases/download/0.26.2/pyodide-core-0.26.2.tar.bz2 | tar -xvj -C ./public/pyodide --strip-components=1` 直接下载并解压到对应目录中。使用 `npm run dev` 启动开发服务器，即可使用。也可以使用 `npm run build` 编译生成静态网页。
+直接访问 GitHub 简介下方的网址即可使用，需要[浏览器支持 WebHID API](https://developer.mozilla.org/en-US/docs/Web/API/WebHID_API#browser_compatibility)。
 
 网页应用的代码包括 `src` 目录下 Vue.js 编写的网页前端，它通过 [Pyodide](https://github.com/pyodide/pyodide) 在浏览器中运行 [public/py 目录](./public/py/)下的 python 脚本，并使用 WebHID API 实现与 hidapi 相同的接口，以达到免去后端运行的目的。因此，两种运行方式共享一套 python 编写的协议实现。
 
-It is usable with the link below github description. It needs the [browser to support WebHID API](https://developer.mozilla.org/en-US/docs/Web/API/WebHID_API#browser_compatibility). If you need to develop this project, first `git clone` this repo. Then `npm install` with Node.js in the project root. You will need to download pyodide library in the project directory by running the command `mkdir -p ./public/pyodide && wget -O - https://github.com/pyodide/pyodide/releases/download/0.26.2/pyodide-core-0.26.2.tar.bz2 | tar -xvj -C ./public/pyodide --strip-components=1`. Start the development server with `npm run dev` and it should work. You can also use `npm run build` to generate static pages.
-
 The web app includes codes in `src` folder written with Vue.js. It runs python scripts located in [public/py folder](./public/py/) in the browser through [Pyodide](https://github.com/pyodide/pyodide). The same interface of hidapi library is reimplemented with WebHID API to eliminate the need of a backend server. Therefore, two ways of running share a same implementation of the protocol with Python.
+
+## 编译与部署 / Build and deploy
+
+### 准备依赖 / Prerequisites
+
+安装 Node.js 22（含 npm），在仓库根目录运行 `npm ci`。网页版和桌面版都需要 Pyodide 0.26.2。首次构建时按系统选择下面一组命令，解压后确认 `public/pyodide/pyodide.asm.wasm` 存在。
+
+Use Node.js 22 and run `npm ci` from the repository root. Both builds require Pyodide 0.26.2. Run one of the following once and check that `public/pyodide/pyodide.asm.wasm` exists.
+
+**Windows PowerShell**
+
+```powershell
+New-Item -ItemType Directory -Force public/pyodide | Out-Null
+$archive = New-TemporaryFile
+curl.exe -fL https://github.com/pyodide/pyodide/releases/download/0.26.2/pyodide-core-0.26.2.tar.bz2 -o $archive.FullName
+if ($LASTEXITCODE -eq 0) { tar.exe -xjf $archive.FullName -C public/pyodide --strip-components=1 }
+Remove-Item -LiteralPath $archive.FullName
+```
+
+**Linux / macOS**
+
+```sh
+mkdir -p public/pyodide
+curl -fsSL https://github.com/pyodide/pyodide/releases/download/0.26.2/pyodide-core-0.26.2.tar.bz2 | tar -xjf - -C public/pyodide --strip-components=1
+```
+
+### 网页版 / Web
+
+| 用途 / Task | 命令 / Command |
+| --- | --- |
+| 本地开发 / Development | `npm run dev` |
+| 编译到 `dist/` / Production build | `npm run build` |
+| 预览编译结果 / Preview the build | `npm run preview` |
+
+开发或预览时打开终端显示的 localhost 地址。正式部署时，将 `dist/` 内全部文件（包括 `py/` 和 `pyodide/`）上传至静态服务器的 `/razerqdhid/` 路径，通过 HTTPS 访问。若部署到域名根目录，改用 `npm run build -- --base=/`。使用支持 WebHID 的浏览器打开页面，点击「连接鼠标」并选择设备，确认能读取鼠标信息。
+
+For development or preview, open the localhost URL printed by Vite. Serve the entire contents of `dist/` over HTTPS at `/razerqdhid/`, including `py/` and `pyodide/`. For the site root, build with `npm run build -- --base=/`. In a WebHID browser, connect the mouse and verify that its details appear.
+
+**GitHub Pages**
+
+在仓库 Settings → Pages 中将 Source 设为 GitHub Actions。默认路径适用于名为 `razerqdhid` 的项目站点。若仓库改名，请同步修改 [Vite 配置](./vite.config.ts) 中的 `base`。[工作流](./.github/workflows/build.yml) 会自动下载 Pyodide、编译并部署。仅修改 `README.md` 或 `docs/**` 的推送不会触发部署。
+
+Select GitHub Actions under Settings → Pages. If your project site uses a different repository name, update `base` in the Vite config. The workflow downloads Pyodide, builds and deploys the site. Pushes that only change `README.md` or `docs/**` are ignored.
+
+### Windows 桌面版 / Windows desktop (x64)
+
+完成依赖准备后，在 Windows 上安装 uv，运行以下 PowerShell 命令。打包脚本会自行编译前端。若 `dist-ssr/RazerQDHID` 已存在，请将最后一条命令中的 `dist-ssr` 换成新的输出目录。
+
+After preparing the dependencies, install uv on Windows and run these commands in PowerShell. The script builds the frontend automatically. Choose another output directory if `dist-ssr/RazerQDHID` already exists.
+
+```powershell
+uv venv --python 3.12 .venv-desktop
+uv pip install --python .venv-desktop/Scripts/python.exe -r desktop/requirements.txt
+.\.venv-desktop\Scripts\python.exe desktop/build.py dist-ssr
+```
+
+分发整个 `dist-ssr/RazerQDHID/` 文件夹，保留 `_internal/`。目标电脑需要 Microsoft Edge WebView2 运行时，双击 `RazerQDHID.exe` 启动。首次连接默认只读，详见[桌面版说明](./desktop/README.md)。
+
+Distribute the entire `dist-ssr/RazerQDHID/` folder, including `_internal/`. The target PC needs Microsoft Edge WebView2 Runtime. Launch `RazerQDHID.exe`. The first connection defaults to read-only mode.
 
 ## 协议逆向文档 / Reverse-engineer documentation
 

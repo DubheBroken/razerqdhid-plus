@@ -7,7 +7,8 @@ export function makeBridge(bridgeData: ModelRef<BridgeData>, bridgeStatus: Model
   function bridge<T>(
     name: string, defaultValue: T,
     getPy: string, getLocals: () => object,
-    setPy: string, setLocals: (value: Exclude<T, undefined>) => object
+    setPy: string, setLocals: (value: Exclude<T, undefined>) => object,
+    options?: { immediateWrite?: boolean; reloadOnFalse?: boolean }
   ) {
     let modelRef;
     if (name) {
@@ -54,18 +55,23 @@ export function makeBridge(bridgeData: ModelRef<BridgeData>, bridgeStatus: Model
       if (name) { bridgeData.value[name] = value; } // sync outer value
       if (noWriteOnce) { noWriteOnce = false; return; }
       if (!props.hard || value === undefined) { return; }
-      ++readVersion;
+      const version = ++readVersion;
       const locals = {profile: props.activeProfile.toUpperCase(), ...setLocals(JSON.parse(JSON.stringify(value)) as Exclude<T, undefined>)};
       if (lastWrite) { clearTimeout(lastWrite); }
       if (name) { bridgeStatus.value[name] = 'writing'; }
-      lastWrite = setTimeout(() => { // rate limit the write operation
+      const write = () => {
         lastWrite = null;
         props.py(setPy.replace('%p', 'profile=pt.Profile[profile]'), {
           locals
+        }).then((result: unknown) => {
+          if (options?.reloadOnFalse && version === readVersion && result === false) read();
         }).finally(() => {
+          if (version !== readVersion) return;
           if (name) { bridgeStatus.value[name] = 'idle'; }
         });
-      }, 500);
+      };
+      if (options?.immediateWrite) write();
+      else lastWrite = setTimeout(write, 500);
     }, {deep: true});
     return modelRef;
   }

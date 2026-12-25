@@ -89,6 +89,17 @@ class Device:
     def get_dpi_xy(self, *, profile=pt.Profile.DEFAULT):
         return self.sr_with(0x0485, '>BHHxx', profile.value)
     
+    def apply_dpi_stages(self, stages, active, deleting, *, profile=pt.Profile.DEFAULT):
+        if not 1 <= active <= len(stages) <= 5:
+            raise ValueError("Invalid DPI stage count or selection")
+        if deleting:
+            current, _ = self.get_dpi_stages(profile=profile)
+            if len(current) <= 1 or len(current) != len(stages) + 1:
+                return False
+        self.set_dpi_stages(stages, active, profile=profile)
+        self.set_dpi_xy(stages[active - 1], profile=profile)
+        return True
+
     def set_dpi_stages(self, dpi_stages, active_stage, *, profile=pt.Profile.DEFAULT):
         self.sr_with(0x0406, '>BBB35s', profile.value, active_stage, len(dpi_stages),
                      b''.join(struct.pack('>BHHxx', i, x, y) for i, (x, y) in enumerate(dpi_stages + [(0, 0)] * (5-len(dpi_stages)))))

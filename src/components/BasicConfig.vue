@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import DpiStages from './DpiStages.vue';
+import { computed, ref } from 'vue';
 
 import { RunPython } from '../main';
 import { BridgeData, BridgeStatus, makeBridge } from './bridge';
@@ -47,30 +48,29 @@ const pollingRateRange = computed({
   set: (value) => {pollingRate.value = {4:1, 3:2, 2:4, 1:8, 0:16}[value] ?? 1},
 });
 
-const dpiXy = bridge<[number, number]>('dpiXy', [800, 800],
+// Keep independent current DPI in profile backups.
+bridge<[number, number]>('dpiXy', [800, 800],
   'device.get_dpi_xy(%p)', () => ({}),
   'device.set_dpi_xy((x, y), %p)', (value) => ({x: value[0], y: value[1]}),
 );
 
+const dpiMax = ref(26000);
+if (props.hard) {
+  props.py('device.pid').then(pid => {
+    dpiMax.value = pid === 0x00aa || pid === 0x00ab ? 30000 : 26000;
+  });
+}
+
+let deleting = false;
 const dpiStages = bridge<[[number, number][], number]>('dpiStages', [[[800, 800]], 1],
   'device.get_dpi_stages(%p)', () => ({}),
-  'device.set_dpi_stages(ds, acs, %p)', (value) => ({ds: JSON.parse(JSON.stringify(value[0])), acs: value[1]}),
+  'device.apply_dpi_stages(ds, acs, deleting, %p)', ([ds, acs]) => {
+    const args = {ds, acs, deleting};
+    deleting = false;
+    return args;
+  },
+  { immediateWrite: true, reloadOnFalse: true },
 );
-
-const dpiStageCount = computed({
-  get: () => dpiStages.value?.[0].length ?? 0,
-  set: (value) => {
-    if (!dpiStages.value) { dpiStages.value = [Array.from({length: value}, () => [800, 800]), 1] }
-    dpiStages.value[0] = dpiStages.value[0].slice(0, value);
-    dpiStages.value[0] = dpiStages.value[0].concat(Array.from({length: value - dpiStages.value[0].length}, () => [800, 800]));
-  }
-});
-
-function dpiCopyXY() {
-  for (let it of dpiStages.value[0]) {
-    it[1] = it[0];
-  }
-}
 
 </script>
 <template>
@@ -104,22 +104,8 @@ function dpiCopyXY() {
       <span class="w-12">{{ (1000 / (pollingRate ?? 1)).toFixed(0) }} Hz</span>
     </div>
     <h2>DPI</h2>
-    <div class="grid grid-rows-2 grid-flow-col place-items-baseline justify-start">
-      <span class="mx-2">X:</span>
-      <span class="mx-2">Y:</span>
-      <template v-for="(xy, index) in dpiStages[0]" :key="index">
-        <input type="number" min="100" max="25600" step="100" class="input input-sm input-bordered rounded-none min-w-16" :class="{'input-primary': index + 1 == dpiStages[1]}" v-model.lazy="xy[0]"/>
-        <input type="number" min="100" max="25600" step="100" class="input input-sm input-bordered rounded-none min-w-16" :class="{'input-primary': index + 1 == dpiStages[1]}" v-model.lazy="xy[1]"/>
-      </template>
-      <span></span>
-      <span><button class="btn btn-sm" @click="dpiCopyXY">Y=X</button></span>
-    </div>
-    <div class="my-2 flex gap-2 place-items-baseline">
-      <span class="flex-shrink-0">档位数 </span><input type="number" min="1" max="5" step="1" class="input input-sm input-bordered w-16" v-model.lazy="dpiStageCount"/>
-      <span class="flex-shrink-0">当前档位 </span><input type="number" min="1" max="5" step="1" class="input input-sm input-bordered w-16" v-model.lazy="dpiStages[1]"/>
-      <span class="flex-shrink-0">当前 X</span><input type="number" min="100" max="25600" step="100" class="input input-sm input-bordered rounded-none min-w-16" v-model.lazy.number="dpiXy[0]"/>
-      <span class="flex-shrink-0">Y:</span><input type="number" min="100" max="25600" step="100" class="input input-sm input-bordered rounded-none min-w-16" v-model.lazy.number="dpiXy[1]"/>
-    </div>
+    <DpiStages v-if="dpiStages" v-model="dpiStages" :max="dpiMax" :profile="activeProfile"
+      :reading="bridgeStatus.dpiStages === 'reading'" @deleting="deleting = !!hard"/>
   </div>
 </template>
 <style lang="scss" scoped>
